@@ -4,6 +4,7 @@
 #include "globals.hpp"
 #include "localization.hpp"
 #include "intakevator.cpp"
+#include "turntable.cpp"
 #include "piston.cpp"
 #include "pros/colors.hpp"
 #include "pros/screen.h"
@@ -68,10 +69,7 @@ inline void intakeControls() {
     if (controller.get_digital(Buttons::L2)) {
         intakevator.setState(IntakevatorState::OUTTAKE);
     } else if (controller.get_digital(Buttons::L1)) {
-        if (state != IntakevatorState::RESET && state != IntakevatorState::STOW &&
-            state != IntakevatorState::MANUAL &&
-            state != IntakevatorState::PIN_HEIGHT) {
-        }
+        intakevator.setState(IntakevatorState::INTAKE);
     } else if (state == IntakevatorState::INTAKE || state == IntakevatorState::OUTTAKE) {
         intakevator.setState(IntakevatorState::IDLE);
     }
@@ -81,47 +79,19 @@ inline bool manualActive = false; // tracks if any manual button is held this cy
 inline void intakevatorControls()
 {
     const IntakevatorState state = intakevator.getState();
-    const bool wasManual = manualActive;
-    manualActive = false;
 
     if (controller.get_digital_new_press(Buttons::R2)) {
-        if (state == IntakevatorState::PIN_HEIGHT || state == IntakevatorState::STOW ||
-            state == IntakevatorState::MANUAL) {
-            intakevator.setState(IntakevatorState::SCORE);
-        }
-    }
-    if (controller.get_digital_new_press(Buttons::B)) {
-        intakevator.setState(IntakevatorState::RESET);
+        intakevator.setState(IntakevatorState::SCORE);
     }
 
     if (controller.get_digital(Buttons::RIGHT)) {
-        manualActive = true;
-        intakevator.manualMove(-1);
-        intakevator.setMaxSpeed(70);
-    }
-    if (controller.get_digital(Buttons::Y)) {
-        manualActive = true;
-        intakevator.manualMove(1);
-        intakevator.setMaxSpeed(127);
-    }
-    if (wasManual && !manualActive) {
-        intakevator.manualStop();
-    }
-
-    if (controller.get_digital_new_press(Buttons::R1)) {
-        intakevator.setMaxSpeed(127);
-    }
-
-    if (state == IntakevatorState::ESTOP) {
-        controller.rumble("-");
-        intakevator.setState(IntakevatorState::IDLE);
-    }
-    if (controller.get_digital_new_press(Buttons::UP)) {
-        isNeutralGoal = !isNeutralGoal;
-        controller.rumble(".");
-        controller.clear_line(0);
-        pros::delay(50);
-        controller.print(0, 0, "%s", isNeutralGoal ? "NEUTRAL " : "ALLIANCE");
+        intakevator.setState(IntakevatorState::MANUAL);
+        intakevator.setManualSpeed(-127);
+    } else if (controller.get_digital(Buttons::Y)) {
+        intakevator.setState(IntakevatorState::MANUAL);
+        intakevator.setManualSpeed(127);
+    } else {
+        intakevator.setManualSpeed(0);
     }
 }
 
@@ -132,10 +102,6 @@ inline void activatePistons()
         wristPiston.getState() == IntakevatorConfig::WRIST_RETRACTED)
     {
         doinker.toggle();
-    }
-    if (controller.get_digital_new_press(Buttons::LEFT))
-    {
-        clamp.toggle();
     }
     if (wristPiston.getState() == IntakevatorConfig::WRIST_EXTENDED) {
         doinker.setState(false);
@@ -161,7 +127,19 @@ inline void drivetrainControls()
     const double throttle = shapeDriveThrottle(
         leftY, intakevator.getPosition());
 
-    chassis.arcade(throttle, rightX, true, 0.5);
+    chassis.arcade(throttle, rightX, false, 0.5);
+}
+
+inline void turntableControls() {
+    if (controller.get_digital_new_press(Buttons::UP)) {
+        turntable.setTargetAngle(180);
+    }
+    if (controller.get_digital_new_press(Buttons::DOWN)) {
+        turntable.setTargetAngle(0);
+    }
+    if (controller.get_digital_new_press(Buttons::LEFT)) {
+        turntable.setTargetAngle(45);
+    }
 }
 
 inline void subsystemControls()
@@ -171,6 +149,7 @@ inline void subsystemControls()
         intakeControls();
     }
     intakevatorControls();
+    turntableControls();
     activatePistons();
 }
 
@@ -180,15 +159,15 @@ inline void displayData()
     const lemlib::Pose trackingPose = localization.getTrackingPose();
     const lemlib::Pose correctedPose = localization.getCorrectedPose();
 
-    pros::screen::print(TEXT_MEDIUM_CENTER, 0, "TRACKING WHEEL ODOM");
-    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "X: %.2f in", trackingPose.x);
+    pros::screen::print(TEXT_MEDIUM_CENTER, 0, "STATE");
+    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "STATE %.2i", intakevator.getState());
     pros::screen::print(TEXT_MEDIUM_CENTER, 2, "Y: %.2f in", trackingPose.y);
     pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", trackingPose.theta);
 
-    pros::screen::print(TEXT_MEDIUM_CENTER, 4, "MCL CORRECTED (%s)", enableMclCorrections ? "ON" : "OFF");
-    pros::screen::print(TEXT_MEDIUM_CENTER, 5, "X: %.2f in", correctedPose.x);
-    pros::screen::print(TEXT_MEDIUM_CENTER, 6, "Y: %.2f in", correctedPose.y);
-    pros::screen::print(TEXT_MEDIUM_CENTER, 7, "Theta: %.2f deg", correctedPose.theta);
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 4, "MCL CORRECTED (%s)", enableMclCorrections ? "ON" : "OFF");
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 5, "X: %.2f in", correctedPose.x);
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 6, "Y: %.2f in", correctedPose.y);
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 7, "Theta: %.2f deg", correctedPose.theta);
 }
 
 class button

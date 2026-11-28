@@ -8,10 +8,10 @@
 #include <cmath>
 
 namespace TurntableConfig {
-    constexpr double KP = 2.0;
+    constexpr double KP = 3.0;
     constexpr double KI = 0.0;
-    constexpr double KD = 0.0;
-    constexpr double SETTLE_DEGREES = 1.0;
+    constexpr double KD = 2;
+    constexpr double SETTLE_DEGREES = 3.0;
 }
 
 class Turntable {
@@ -38,7 +38,7 @@ public:
     }
 
     double getPosition() const {
-        return turntableMotor.get_position();
+        return turntableMotor.get_position() / 3;
     }
 
     bool isSettled() const {
@@ -52,14 +52,14 @@ public:
     }
 
     void run() {
-        if (!positioning) {
-            turntableMotor.move(0);
-            return;
-        }
-        if (isSettled()) {
-            turntableMotor.move(0);
-            return;
-        }
+        // if (!positioning) {
+        //     turntableMotor.move(0);
+        //     return;
+        // }
+        // if (isSettled()) {
+        //     turntableMotor.move(0);
+        //     return;
+        // }
 
         const double output = static_cast<double>(positionPID.update(targetAngle - getPosition()));
         turntableMotor.move(output);

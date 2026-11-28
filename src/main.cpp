@@ -3,6 +3,7 @@
 #include "claw.cpp"
 #include "intakevator.cpp"
 #include "pros/abstract_motor.hpp"
+#include "pros/motors.h"
 #include "turntable.cpp"
 #include "controls.cpp"
 #include "pros/rtos.hpp"
