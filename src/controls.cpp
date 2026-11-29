@@ -3,8 +3,7 @@
 
 #include "globals.hpp"
 #include "localization.hpp"
-#include "intakevator.cpp"
-#include "turntable.cpp"
+#include "elint.cpp"
 #include "piston.cpp"
 #include "pros/colors.hpp"
 #include "pros/screen.h"
@@ -64,34 +63,44 @@ inline double shapeDriveThrottle(double requested, double elevatorHeight) {
 
 
 inline void intakeControls() {
-    const IntakevatorState state = intakevator.getState();
+    const ElintState state = elint.getState();
 
-    if (controller.get_digital(Buttons::L2)) {
-        intakevator.setState(IntakevatorState::OUTTAKE);
+    if(controller.get_digital(Buttons::L1) && controller.get_digital(Buttons::L2)) {
+        elint.setState(ElintState::SORTINTAKE);
+    } else if (controller.get_digital(Buttons::L2)) {
+        elint.setState(ElintState::OUTTAKE);
     } else if (controller.get_digital(Buttons::L1)) {
-        intakevator.setState(IntakevatorState::INTAKE);
-    } else if (state == IntakevatorState::INTAKE || state == IntakevatorState::OUTTAKE) {
-        intakevator.setState(IntakevatorState::IDLE);
+        elint.setState(ElintState::INTAKE);
+    } else if (state == ElintState::INTAKE || state == ElintState::OUTTAKE || state == ElintState::SORTINTAKE) {
+        elint.setState(ElintState::IDLE);
     }
 }
 inline bool manualActive = false; // tracks if any manual button is held this cycle
 
-inline void intakevatorControls()
+inline void elintControls()
 {
-    const IntakevatorState state = intakevator.getState();
+    const ElintState state = elint.getState();
 
     if (controller.get_digital_new_press(Buttons::R2)) {
-        intakevator.setState(IntakevatorState::SCORE);
+        elint.setState(ElintState::SCORE);
     }
 
     if (controller.get_digital(Buttons::RIGHT)) {
-        intakevator.setState(IntakevatorState::MANUAL);
-        intakevator.setManualSpeed(-127);
+        elint.setState(ElintState::MANUAL);
+        elint.setManualSpeed(-127);
     } else if (controller.get_digital(Buttons::Y)) {
-        intakevator.setState(IntakevatorState::MANUAL);
-        intakevator.setManualSpeed(127);
+        elint.setState(ElintState::MANUAL);
+        elint.setManualSpeed(127);
     } else {
-        intakevator.setManualSpeed(0);
+        elint.setManualSpeed(0);
+    }
+
+    if (controller.get_digital_new_press(Buttons::R1)) {
+        if(claw.getState() == ClawState::MATCHLOAD) {
+            claw.setState(ClawState::GRAB);
+        } else if(claw.getState() == ClawState::GRAB) {
+            claw.setState(ClawState::MATCHLOAD);
+        }
     }
 }
 
@@ -99,11 +108,11 @@ inline void activatePistons()
 {
     // The doinker is allowed only with the wrist retracted; extending the wrist retracts it.
     if (controller.get_digital_new_press(Buttons::A) &&
-        wristPiston.getState() == IntakevatorConfig::WRIST_RETRACTED)
+        wristPiston.getState() == ElintConfig::WRIST_RETRACTED)
     {
         doinker.toggle();
     }
-    if (wristPiston.getState() == IntakevatorConfig::WRIST_EXTENDED) {
+    if (wristPiston.getState() == ElintConfig::WRIST_EXTENDED) {
         doinker.setState(false);
     }
     // if (controller.get_digital_new_press(Buttons::DOWN))
@@ -125,31 +134,17 @@ inline void drivetrainControls()
     if (std::abs(rightX) < 12) rightX = 0;
 
     const double throttle = shapeDriveThrottle(
-        leftY, intakevator.getPosition());
+        leftY, elint.getPosition());
 
     chassis.arcade(throttle, rightX, false, 0.5);
 }
-
-inline void turntableControls() {
-    if (controller.get_digital_new_press(Buttons::UP)) {
-        turntable.setTargetAngle(180);
-    }
-    if (controller.get_digital_new_press(Buttons::DOWN)) {
-        turntable.setTargetAngle(0);
-    }
-    if (controller.get_digital_new_press(Buttons::LEFT)) {
-        turntable.setTargetAngle(45);
-    }
-}
-
 inline void subsystemControls()
 {
     // setToggle();
     if (!toggleFlipActive) {
         intakeControls();
     }
-    intakevatorControls();
-    turntableControls();
+    elintControls();
     activatePistons();
 }
 
@@ -160,7 +155,7 @@ inline void displayData()
     const lemlib::Pose correctedPose = localization.getCorrectedPose();
 
     pros::screen::print(TEXT_MEDIUM_CENTER, 0, "STATE");
-    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "STATE %.2i", intakevator.getState());
+    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2f", clawMotor.get_position());
     pros::screen::print(TEXT_MEDIUM_CENTER, 2, "Y: %.2f in", trackingPose.y);
     pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", trackingPose.theta);
 
@@ -220,23 +215,6 @@ inline void clearScreen()
     pros::screen::erase();
 }
 
-inline void clampSelection() {
-    button clampButton(20, 15, 225, 220, pros::Color::fuchsia, "Clamp");
-    //button MatchButton(250, 15, 455, 220, pros::Color::alice_blue, "Match");
-    // selecting between skills and match
-    while(true) {
-        if(clampButton.isPressed()) {
-            //autonSelectionEnum = Selection::SKILLS;
-            clamp.toggle();
-            break;
-        }
-        // if(matchButton.isPressed()) {
-        //     autonSelectionEnum = Selection::MATCH;
-        //     break;
-        // }
-        pros::delay(20);
-    }
-}
 
 inline void autonSelection() {
     button skillsButton(20, 15, 225, 220, pros::Color::fuchsia, "Skills");

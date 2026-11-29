@@ -4,21 +4,30 @@
 #include "globals.hpp"
 
 namespace ClawConfig {
-    constexpr int FULL_SPEED = 127;
-    constexpr int SLOW_INTAKE_SPEED = 60;
-    constexpr int DETECT_DISTANCE_MM = 100;
+    constexpr double KP = 0.3;
+    constexpr double KI = 0.0;
+    constexpr double KD = .7;
+    constexpr double SETTLE_DEGREES = 5.0;
 }
 
 enum class ClawState {
-    IDLE,
-    INTAKE_FULL,
-    OUTTAKE_FULL,
-    INTAKE_SLOW
+    MATCHLOAD,
+    GRAB,
+    GROUND,
+    INTAKEGRAB,
 };
 
 class Claw {
 private:
-    ClawState currentState = ClawState::IDLE;
+    ClawState currentState = ClawState::MATCHLOAD;
+    lemlib::PID positionPID{
+        ClawConfig::KP,
+        ClawConfig::KI,
+        ClawConfig::KD,
+        0
+    };
+    double targetAngle = 0.0;
+    bool positioning = false;
 
 public:
     void setState(ClawState state) {
@@ -29,27 +38,36 @@ public:
         return currentState;
     }
 
-    bool hasObject() const {
-        const int distanceMM = clawDistanceSensor.get_distance();
-        return clawDistanceSensor.is_installed() && distanceMM >= 0 &&
-               distanceMM < ClawConfig::DETECT_DISTANCE_MM;
+    void setTargetAngle(double degrees) {
+        if (targetAngle != degrees) positionPID.reset();
+        targetAngle = degrees;
+        positioning = true;
+    }
+
+    void resetEncoders() {
+        clawMotor.tare_position();
+        positionPID.reset();
+    }
+
+    double getPosition() const {
+        return clawMotor.get_position() * 2/3;
     }
 
     void run() {
         switch (currentState) {
-            case ClawState::IDLE:
-                clawMotor.move(0);
+            case ClawState::MATCHLOAD:
+                setTargetAngle(120);
                 break;
-            case ClawState::INTAKE_FULL:
-                clawMotor.move(ClawConfig::FULL_SPEED);
+            case ClawState::GRAB:
+                setTargetAngle(-90);
                 break;
-            case ClawState::OUTTAKE_FULL:
-                clawMotor.move(-ClawConfig::FULL_SPEED);
-                break;
-            case ClawState::INTAKE_SLOW:
-                clawMotor.move(ClawConfig::SLOW_INTAKE_SPEED);
+            case ClawState::GROUND:
+                setTargetAngle(200);
                 break;
         }
+
+        double output = static_cast<double>(positionPID.update(targetAngle - getPosition()));
+        clawMotor.move(output);
     }
 };
 

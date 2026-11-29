@@ -29,12 +29,10 @@ class Piston {
 };
 
 // pistons
-inline Piston clamp(clampPiston);
-inline Piston hood(hoodPiston);
 inline Piston doinker(doinkerPiston);
 // Wrist hardware is digital only: false = retracted, true = extended.
 inline Piston wristPiston(wristPistonOutput);
-// Selects whether intakevator powers the elevator (false) or intake (true).
-inline Piston intakevatorPto(intakevatorPtoOutput);
+// Selects whether elint powers the elevator (false) or intake (true).
+inline Piston elintPto(elintPtoOutput);
 
 #endif

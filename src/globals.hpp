@@ -16,20 +16,19 @@
 // -- Defined Ports -- //
 
 //motor ports
-#define lBPort -20
-#define lMPort -18
-#define lFPort -19
+#define lBPort -12
+#define lMPort -14
+#define lFPort -15
 
-#define rBPort 9
-#define rMPort 8
-#define rFPort 21
+#define rBPort 6
+#define rMPort 11
+#define rFPort 13
 
-#define rightElePort -15
-#define leftElePort 16
+#define rightElintPort 17
+#define leftElintPort -16
 
-#define clawPort 5 // not measured
+#define clawPort 19
 // Provisional turntable motor port
-#define turntablePort 17
 //sensor ports
 #define imuPort 16
 #define matchloadDistPort 7 
@@ -44,13 +43,11 @@
 #define verticalEncoderPort 4
 
 //solenoids
-#define clampPort 'E'
-#define hoodPort 'C'
 #define doinkerPort 'G'
 // Provisional ADI port for the two-state wrist piston; confirm before upload.
 #define wristPistonPort 'F'
-// Provisional ADI port for the intakevator PTO piston; confirm before upload.
-#define intakevatorPtoPort 'A'
+// Provisional ADI port for the elint PTO piston; confirm before upload.
+#define elintPtoPort 'A'
 
 //drivetrain specs
 #define driveTrackWidth 11.8125
@@ -145,17 +142,15 @@ inline pros::Controller controller(pros::E_CONTROLLER_MASTER);
 inline pros::MotorGroup leftMotors({lBPort, lMPort, lFPort}, pros::v5::MotorGears::rpm_600);
 inline pros::MotorGroup rightMotors({rBPort, rMPort, rFPort}, pros::v5::MotorGears::rpm_600);
 
-inline pros::MotorGroup intakevatorMotors({rightElePort, leftElePort}, pros::v5::MotorGears::rpm_600);
 
+inline pros::Motor rightElint(rightElintPort, pros::v5::MotorGears::rpm_200);
+inline pros::Motor leftElint(leftElintPort, pros::v5::MotorGears::rpm_200);
 inline pros::Motor clawMotor(clawPort, pros::v5::MotorGears::rpm_200);
-inline pros::Motor turntableMotor(turntablePort, pros::v5::MotorGears::rpm_200);
 
 // pneumatics
-inline pros::adi::DigitalOut clampPiston(clampPort, LOW);
-inline pros::adi::DigitalOut hoodPiston(hoodPort, LOW);
 inline pros::adi::DigitalOut doinkerPiston(doinkerPort, LOW);
 inline pros::adi::DigitalOut wristPistonOutput(wristPistonPort, LOW);
-inline pros::adi::DigitalOut intakevatorPtoOutput(intakevatorPtoPort, LOW);
+inline pros::adi::DigitalOut elintPtoOutput(elintPtoPort, LOW);
 
 
 
