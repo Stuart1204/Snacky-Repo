@@ -134,4 +134,4 @@ public:
 };
 
 /** Shared detector configured by the two optical port objects in globals.hpp. */
-inline PinColourDetector pinColourDetector(upperPinColourSensor, lowerPinColourSensor);
+// inline PinColourDetector pinColourDetector(upperPinColourSensor, lowerPinColourSensor);

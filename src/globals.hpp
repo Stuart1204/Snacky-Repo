@@ -16,16 +16,18 @@
 // -- Defined Ports -- //
 
 //motor ports
-#define lBPort -12
-#define lMPort -14
-#define lFPort -15
+#define lBPort -17
+#define lMPort -18
+#define lFPort -19
 
-#define rBPort 6
-#define rMPort 11
+#define rBPort 12
+#define rMPort 15
 #define rFPort 13
 
-#define rightElintPort 17
+#define rightElintPort 20
 #define leftElintPort -16
+
+#define middleRollerPort -6
 
 #define clawPort 19
 // Provisional turntable motor port
@@ -36,8 +38,7 @@
 #define rightDistPort 13 
 #define frontDistPort 6
 #define backDistPort 10
-#define upperPinColourPort 2
-#define lowerPinColourPort 3
+#define sortDistPort 2
 #define clawDistancePort 11
 
 #define verticalEncoderPort 4
@@ -143,9 +144,10 @@ inline pros::MotorGroup leftMotors({lBPort, lMPort, lFPort}, pros::v5::MotorGear
 inline pros::MotorGroup rightMotors({rBPort, rMPort, rFPort}, pros::v5::MotorGears::rpm_600);
 
 
-inline pros::Motor rightElint(rightElintPort, pros::v5::MotorGears::rpm_200);
-inline pros::Motor leftElint(leftElintPort, pros::v5::MotorGears::rpm_200);
+inline pros::Motor rightElint(rightElintPort, pros::v5::MotorGears::rpm_600);
+inline pros::Motor leftElint(leftElintPort, pros::v5::MotorGears::rpm_600);
 inline pros::Motor clawMotor(clawPort, pros::v5::MotorGears::rpm_200);
+inline pros::Motor middleRoller(middleRollerPort, pros::v5::MotorGears::rpm_200);
 
 // pneumatics
 inline pros::adi::DigitalOut doinkerPiston(doinkerPort, LOW);
@@ -162,8 +164,7 @@ inline pros::Distance leftDistSensor(leftDistPort);
 inline pros::Distance rightDistSensor(rightDistPort);
 inline pros::Distance frontDistSensor(frontDistPort);
 inline pros::Distance backDistSensor(backDistPort);
-inline pros::Optical upperPinColourSensor(upperPinColourPort);
-inline pros::Optical lowerPinColourSensor(lowerPinColourPort);
+inline pros::Distance sortDist(sortDistPort);
 inline pros::Distance clawDistanceSensor(clawDistancePort);
 
 inline pros::Rotation vertical_rotation(verticalEncoderPort); 

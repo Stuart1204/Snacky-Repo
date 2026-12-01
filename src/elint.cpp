@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace ElintConfig {
     constexpr bool WRIST_RETRACTED = false;
@@ -74,42 +75,26 @@ private:
     };
 
     ElintState currentState = ElintState::MOVETO;
-    ElintState lastState = ElintState::MOVETO;
     bool usingIntake = false;
     int phase = 0;
     bool stateComplete = false;
     bool switchingPto = false;
-    bool raiseMatchload = false; // used to prevent cup drag from ground
 
     double liftTarget = 0.0;
-    double tempLiftTarget = 0.0;
     int manualSpeed = 0;
 
     int maxSpeed = 127;
-    int liftPower = 0;
 
     uint32_t ptoStartTime = 0;
-    uint32_t motionStartTime = 0;
-    uint32_t stallStartTime = 0;
     uint32_t wristLastChangeTime = 0;
-    uint32_t globalStallStart = 0;
-    bool globalStallActive = false;
 
     static double clampD(double value, double low, double high) {
         return std::clamp(value, low, high);
     }
 
     void stopMotors() {
-        liftPower = 0;
         rightElint.move(0);
         leftElint.move(0);
-    }
-
-    void selectPto(bool intakeSelected) {
-        if (elintPto.getState() == intakeSelected) return;
-        stopMotors();
-        elintPto.setState(intakeSelected);
-        pros::delay(ElintConfig::PTO_SWITCH_DELAY_MS);
     }
 
     void switchPto() {
@@ -127,34 +112,32 @@ private:
         }
     }
 
-    void runIntake(int speed) {
-        rightElint.set_brake_mode(MOTOR_BRAKE_COAST);
-        leftElint.set_brake_mode(MOTOR_BRAKE_COAST);
-        liftPower = 0;
-        globalStallActive = false;
-        selectPto(true);
-        rightElint.move(speed);
-        leftElint.move(-speed);
-    }
-
+    uint32_t intakeSortTimer = 0;
     void runIntakeSort() {
-        rightElint.set_brake_mode(MOTOR_BRAKE_COAST);
-        leftElint.set_brake_mode(MOTOR_BRAKE_COAST);
-        liftPower = 0;
-        globalStallActive = false;
-        selectPto(true);
-        rightElint.move(127);
-        leftElint.move(127);
-    }
-
-    double getAverageVelocity() {
-        return (std::fabs(rightElint.get_actual_velocity()) +
-                std::fabs(leftElint.get_actual_velocity())) / 2.0;
-    }
-
-    double getAverageCurrent() {
-        return (std::abs(rightElint.get_current_draw()) +
-                std::abs(leftElint.get_current_draw())) / 2.0;
+        switch (phase) {
+            case 0:
+                rightElint.move(127);
+                leftElint.move(127);
+                middleRoller.move(-127);
+                if (sortDist.get_distance() < 30) {
+                    phase = 1;
+                    intakeSortTimer = pros::millis();
+                }
+                break;
+            case 1:
+                rightElint.move(127);
+                leftElint.move(-127);
+                middleRoller.move(127);
+                if (pros::millis() - intakeSortTimer > 400) {
+                    phase = 2;
+                }
+                break;
+            case 2:
+                rightElint.move(127);
+                leftElint.move(127);
+                middleRoller.move(127);
+                break;
+        }
     }
 
     void setWrist(bool extended) {
@@ -188,8 +171,6 @@ private:
     }
 
     void beginMotion() {
-        motionStartTime = pros::millis();
-        stallStartTime = pros::millis();
         liftPID.reset();
     }
 
@@ -203,8 +184,6 @@ private:
 
         const double output = clampD(
             liftPID.update(liftTarget - getPosition()), -maxSpeed, maxSpeed);
-        liftPower = static_cast<int>(output);
-        selectPto(false);
         rightElint.move(output);
         leftElint.move(output);
     }
@@ -212,7 +191,6 @@ private:
     void runManualLift() {
         rightElint.set_brake_mode(MOTOR_BRAKE_BRAKE);
         leftElint.set_brake_mode(MOTOR_BRAKE_BRAKE);
-        selectPto(false);
         rightElint.move(manualSpeed);
         leftElint.move(manualSpeed);
     }
@@ -307,7 +285,6 @@ public:
     void setState(ElintState state) {
         if (state == currentState) return;
 
-        lastState = currentState;
         currentState = state;
         phase = 0;
         stateComplete = false;
@@ -327,8 +304,7 @@ public:
         switch (currentState) {
             case ElintState::IDLE:
             case ElintState::SCORE:
-                tempLiftTarget = getPosition();
-                break;
+                    break;
             case ElintState::INTAKE:
                 usingIntake = true;
                 break;
@@ -349,13 +325,17 @@ public:
             case ElintState::IDLE:
                 break;
             case ElintState::INTAKE:
-                runIntake(ElintConfig::INTAKE_SPEED);
+                rightElint.move(127); // belt moves forwards
+                leftElint.move(-127); // first roller forwards
+                middleRoller.move(127); // middle roller forwards
                 break;
             case ElintState::SORTINTAKE:
                 runIntakeSort();
                 break;
             case ElintState::OUTTAKE:
-                runIntake(ElintConfig::OUTTAKE_SPEED);
+                rightElint.move(-127); // belt moves backwards
+                leftElint.move(127); // first roller backwards
+                middleRoller.move(-127); // middle roller backwards
                 break;
             case ElintState::SCORE:
                 runScore();

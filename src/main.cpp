@@ -14,7 +14,7 @@ void initialize()
 	// Set the chassis/raw telemetry pose before MCL begins field-wide initialization.
 	// localization.resetPose(-48, -48, 0.0f);
 	// localization.start();
-	pinColourDetector.initialize();
+	// pinColourDetector.initialize();
 
 	elint.resetEncoders();
 	// Runs the claw, elint, and turntable position controller.
@@ -26,12 +26,12 @@ void initialize()
 			pros::delay(40);
 		} });
 	// Optical sampling is read-only; it never commands the intake or elevator.
-	pros::Task pinColourTask([]
-							{
-		while (true) {
-			pinColourDetector.update();
-			pros::delay(20);
-		} });
+	// pros::Task pinColourTask([]
+	// 						{
+	// 	while (true) {
+	// 		pinColourDetector.update();
+	// 		pros::delay(20);
+	// 	} });
 
 	allianceColour = AllianceColour::RED;
 	startingSide = Selection::LEFT;
