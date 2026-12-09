@@ -36,10 +36,11 @@ void initialize()
 	allianceColour = AllianceColour::RED;
 	startingSide = Selection::LEFT;
 	autonSelectionEnum = Selection::ELIMS;
-	claw.resetEncoders();
 	// autonSelection();
 	// clampSelection();
-
+	claw.resetEncoders();
+	elevatorRotation.reset_position();
+	clawMotor.set_encoder_units(pros::E_MOTOR_ENCODER_DEGREES);
 }
 
 void disabled() {

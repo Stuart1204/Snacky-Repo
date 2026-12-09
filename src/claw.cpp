@@ -4,22 +4,21 @@
 #include "globals.hpp"
 
 namespace ClawConfig {
-    constexpr double KP = 0.3;
+    constexpr double KP = 1.5;
     constexpr double KI = 0.0;
-    constexpr double KD = .7;
-    constexpr double SETTLE_DEGREES = 5.0;
+    constexpr double KD = 1;
 }
 
 enum class ClawState {
     MATCHLOAD,
-    GRAB,
+    CLAMP,
     GROUND,
     INTAKEGRAB,
 };
 
 class Claw {
 private:
-    ClawState currentState = ClawState::MATCHLOAD;
+    ClawState currentState = ClawState::CLAMP;
     lemlib::PID positionPID{
         ClawConfig::KP,
         ClawConfig::KI,
@@ -50,19 +49,22 @@ public:
     }
 
     double getPosition() const {
-        return clawMotor.get_position() * 2/3;
+        return (clawMotor.get_position() / 3);
     }
 
     void run() {
         switch (currentState) {
             case ClawState::MATCHLOAD:
-                setTargetAngle(120);
+                setTargetAngle(50);
                 break;
-            case ClawState::GRAB:
-                setTargetAngle(-90);
+            case ClawState::CLAMP:
+                setTargetAngle(0);
                 break;
             case ClawState::GROUND:
-                setTargetAngle(200);
+                setTargetAngle(70);
+                break;
+            case ClawState::INTAKEGRAB:
+                setTargetAngle(35);
                 break;
         }
 

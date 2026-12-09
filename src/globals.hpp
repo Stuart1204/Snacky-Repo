@@ -22,33 +22,36 @@
 
 #define rBPort 12
 #define rMPort 15
-#define rFPort 13
+#define rFPort 16
 
-#define rightElintPort 20
-#define leftElintPort -16
+#define rightElintPort 11
+#define leftElintPort -20
 
 #define middleRollerPort -6
 
-#define clawPort 19
+#define clawPort -5
 // Provisional turntable motor port
 //sensor ports
 #define imuPort 16
 #define matchloadDistPort 7 
+#define elevatorRotationPort -2
 #define leftDistPort 5 
 #define rightDistPort 13 
 #define frontDistPort 6
 #define backDistPort 10
 #define sortDistPort 2
 #define clawDistancePort 11
+#define wireExpanderPort 4
 
-#define verticalEncoderPort 4
+
+#define verticalEncoderPort 8
 
 //solenoids
 #define doinkerPort 'G'
-// Provisional ADI port for the two-state wrist piston; confirm before upload.
-#define wristPistonPort 'F'
-// Provisional ADI port for the elint PTO piston; confirm before upload.
-#define elintPtoPort 'A'
+
+#define wristPistonPort 'B' // port on the 3-wire expander
+
+#define elintPtoPort 'H'
 
 //drivetrain specs
 #define driveTrackWidth 11.8125
@@ -151,7 +154,7 @@ inline pros::Motor middleRoller(middleRollerPort, pros::v5::MotorGears::rpm_200)
 
 // pneumatics
 inline pros::adi::DigitalOut doinkerPiston(doinkerPort, LOW);
-inline pros::adi::DigitalOut wristPistonOutput(wristPistonPort, LOW);
+inline pros::adi::DigitalOut wristPiston({wireExpanderPort, wristPistonPort}, HIGH);
 inline pros::adi::DigitalOut elintPtoOutput(elintPtoPort, LOW);
 
 
@@ -165,6 +168,7 @@ inline pros::Distance rightDistSensor(rightDistPort);
 inline pros::Distance frontDistSensor(frontDistPort);
 inline pros::Distance backDistSensor(backDistPort);
 inline pros::Distance sortDist(sortDistPort);
+inline pros::Rotation elevatorRotation(elevatorRotationPort); 
 inline pros::Distance clawDistanceSensor(clawDistancePort);
 
 inline pros::Rotation vertical_rotation(verticalEncoderPort); 

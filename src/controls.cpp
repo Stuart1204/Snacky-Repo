@@ -81,9 +81,9 @@ inline void elintControls()
 {
     const ElintState state = elint.getState();
 
-    if (controller.get_digital_new_press(Buttons::R2)) {
-        elint.setState(ElintState::SCORE);
-    }
+    // if (controller.get_digital_new_press(Buttons::R2)) {
+    //     elint.setState(ElintState::SCORE);
+    // }
 
     if (controller.get_digital(Buttons::RIGHT)) {
         elint.setState(ElintState::MANUAL);
@@ -95,11 +95,16 @@ inline void elintControls()
         elint.setManualSpeed(0);
     }
 
+
+
     if (controller.get_digital_new_press(Buttons::R1)) {
-        if(claw.getState() == ClawState::MATCHLOAD) {
-            claw.setState(ClawState::GRAB);
-        } else if(claw.getState() == ClawState::GRAB) {
+        if (elint.isUsingIntake()) {
+            claw.setState(ClawState::CLAMP);
+            elint.setState(ElintState::INTAKEPICKUP);
+        } else if (claw.getState() == ClawState::CLAMP) {
             claw.setState(ClawState::MATCHLOAD);
+        } else {
+            claw.setState(ClawState::CLAMP);
         }
     }
 }
@@ -107,18 +112,21 @@ inline void elintControls()
 inline void activatePistons()
 {
     // The doinker is allowed only with the wrist retracted; extending the wrist retracts it.
-    if (controller.get_digital_new_press(Buttons::A) &&
-        wristPiston.getState() == ElintConfig::WRIST_RETRACTED)
-    {
-        doinker.toggle();
-    }
-    if (wristPiston.getState() == ElintConfig::WRIST_EXTENDED) {
-        doinker.setState(false);
-    }
-    // if (controller.get_digital_new_press(Buttons::DOWN))
+    // if (controller.get_digital_new_press(Buttons::A) &&
+    //     wrist.getState() == )
     // {
-    //     hood.toggle();
+    //     doinker.toggle();
     // }
+    // if (wrist.getState() == ElintConfig::WRIST_EXTENDED) {
+    //     doinker.setState(false);
+    // }
+    if (controller.get_digital_new_press(Buttons::DOWN))
+    {
+        wrist.toggle();
+    }
+    if(controller.get_digital_new_press(Buttons::LEFT)) {
+        claw.setState(ClawState::INTAKEGRAB);
+    }
 }
 
 inline bool toggleFlipActive = false;
@@ -130,8 +138,8 @@ inline void drivetrainControls()
     int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
     int rightX = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
 
-    if (std::abs(leftY) < 12) leftY = 0;
-    if (std::abs(rightX) < 12) rightX = 0;
+    if (std::abs(leftY) < 20) leftY = 0;
+    if (std::abs(rightX) < 20) rightX = 0;
 
     const double throttle = shapeDriveThrottle(
         leftY, elint.getPosition());
@@ -155,9 +163,9 @@ inline void displayData()
     const lemlib::Pose correctedPose = localization.getCorrectedPose();
 
     pros::screen::print(TEXT_MEDIUM_CENTER, 0, "STATE");
-    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2f", clawMotor.get_position());
-    pros::screen::print(TEXT_MEDIUM_CENTER, 2, "Y: %.2f in", trackingPose.y);
-    pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", trackingPose.theta);
+    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2i", elevatorRotation.get_position());
+    pros::screen::print(TEXT_MEDIUM_CENTER, 2, "Y: %.2f in", controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y));
+    pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X));
 
     // pros::screen::print(TEXT_MEDIUM_CENTER, 4, "MCL CORRECTED (%s)", enableMclCorrections ? "ON" : "OFF");
     // pros::screen::print(TEXT_MEDIUM_CENTER, 5, "X: %.2f in", correctedPose.x);

@@ -11,13 +11,11 @@
 #include <cstdint>
 
 namespace ElintConfig {
-    constexpr bool WRIST_RETRACTED = false;
-    constexpr bool WRIST_EXTENDED = true;
-
-    constexpr double TICKS_PER_INCH = 83.0;
+    constexpr double CENTIDEG_TO_INCHES = 3100.0;
     constexpr double LIFT_MIN = -100.0;
     constexpr double LIFT_MAX = 100.0;
-    constexpr double INTAKE_ELEV = 5.5;
+    constexpr double INTAKE_ELEV = 8.5; //elev height when running intake stow
+    constexpr double INTAKE_PICKUP_ELEV = 9.5; //elev height when running intake PICKUP
     constexpr double SCORE_LIFT_DELTA_IN = 0.5;
     constexpr double RESET_ELEV = 7.0;
     constexpr double FAST_RESET_ELEV = 3.0;
@@ -37,14 +35,15 @@ namespace ElintConfig {
     constexpr double GROUND_PICKUP_ELEV = 5.0;
     constexpr double GROUND_CLAMP_ELEV = -4.5;
 
-    constexpr double ELEV_KP = 45.0;
+    constexpr double ELEV_KP = 30.0;
     constexpr double ELEV_KI = 0.0;
-    constexpr double ELEV_KD = 0.0;
+    constexpr double ELEV_KD = 3.0;
     constexpr double ELEV_SETTLE_IN = 1.0;
 
     constexpr uint32_t WRIST_EXTEND_TIME_MS = 300;
     constexpr uint32_t WRIST_RETRACT_TIME_MS = 300;
     constexpr uint32_t CLAW_ACTIVATE_DELAY_MS = 300;
+    constexpr uint32_t INTAKE_STOW_WRIST_DELAY_MS = 200;
     constexpr uint32_t PTO_SWITCH_DELAY_MS = 100;
     constexpr int SCORE_RESET_TRAVEL_CENTIDEG = 2500;
 
@@ -57,12 +56,13 @@ enum class ElintState {
     INTAKE,
     SORTINTAKE,
     OUTTAKE,
-    PICKUP,
 
     MOVETO,
+    INTAKEPICKUP,
     MATCHLOAD,
     SCORE,
     MANUAL,
+    INTAKESTOW,
 };
 
 class Elint {
@@ -117,7 +117,7 @@ private:
         switch (phase) {
             case 0:
                 rightElint.move(127);
-                leftElint.move(127);
+                leftElint.move(-127);
                 middleRoller.move(-127);
                 if (sortDist.get_distance() < 30) {
                     phase = 1;
@@ -126,7 +126,7 @@ private:
                 break;
             case 1:
                 rightElint.move(127);
-                leftElint.move(-127);
+                leftElint.move(127);
                 middleRoller.move(127);
                 if (pros::millis() - intakeSortTimer > 400) {
                     phase = 2;
@@ -134,21 +134,21 @@ private:
                 break;
             case 2:
                 rightElint.move(127);
-                leftElint.move(127);
+                leftElint.move(-127);
                 middleRoller.move(127);
                 break;
         }
     }
 
     void setWrist(bool extended) {
-        if (wristPiston.getState() != extended) {
-            wristPiston.setState(extended);
+        if (wrist.getState() != extended) {
+            wrist.setState(extended);
             wristLastChangeTime = pros::millis();
         }
     }
 
     bool isWristReady() const {
-        const uint32_t requiredTime = wristPiston.getState()
+        const uint32_t requiredTime = wrist.getState()
             ? ElintConfig::WRIST_EXTEND_TIME_MS
             : ElintConfig::WRIST_RETRACT_TIME_MS;
         return pros::millis() - wristLastChangeTime >= requiredTime;
@@ -194,27 +194,49 @@ private:
         rightElint.move(manualSpeed);
         leftElint.move(manualSpeed);
     }
+ 
+    void runIntakeStow() {
+        switch (phase) {
+            case 0:
+                liftTarget = ElintConfig::INTAKE_ELEV;
+                claw.setState(ClawState::INTAKEGRAB);
+                if (isLiftSettled()) {
+                    wrist.setState(false);
+                    wristLastChangeTime = pros::millis();
+                    phase = 1;
+                }
+                break;
+            case 1:
+                if (pros::millis() - wristLastChangeTime >=
+                    ElintConfig::INTAKE_STOW_WRIST_DELAY_MS) {
+                    stateComplete = true;
+                    setState(ElintState::INTAKE);
+                }
+                break;
+        }
+    }
 
     void runIntakePickup() {
         switch (phase) {
             case 0:
-                liftTarget = ElintConfig::INTAKE_ELEV;
-                if (isLiftSettled()) phase = 1;
-                break;
-            case 1:
-                setWrist(ElintConfig::WRIST_RETRACTED);
-                if (isWristReady()) {
-                    phase = 2;
-                    stateComplete = true;
-                    liftTarget = getPosition();
+                claw.setState(ClawState::CLAMP);
+                liftTarget = ElintConfig::INTAKE_PICKUP_ELEV;
+                if (isLiftSettled()) {
+                    phase = 1;
+                    wrist.setState(true);
                 }
                 break;
-            case 2:
-                // claw.setState(ClawState::INTAKE_FULL);
+            case 1:
+                if (pros::millis() - wristLastChangeTime >=
+                    ElintConfig::INTAKE_STOW_WRIST_DELAY_MS) {
+                    stateComplete = true;
+                    setState(ElintState::MOVETO);
+                    setLiftHeight(getPosition());
+                }
                 break;
         }
     }
-    
+
     void runGrab() {
 
     }
@@ -244,7 +266,7 @@ public:
         rightElint.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
         leftElint.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
         elintPto.setState(false);
-        wristPiston.setState(ElintConfig::WRIST_RETRACTED);
+        wrist.setState(true);
         wristLastChangeTime = pros::millis();
     }
 
@@ -254,6 +276,10 @@ public:
 
     bool isStateComplete() const {
         return stateComplete;
+    }
+
+    bool isUsingIntake() const {
+        return usingIntake;
     }
 
     void setMaxSpeed(int speed) {
@@ -269,9 +295,7 @@ public:
     }
 
     double getPosition() {
-        const double rightTicks = rightElint.get_position();
-        const double leftTicks = leftElint.get_position();
-        return (leftTicks + rightTicks) / 2.0 / ElintConfig::TICKS_PER_INCH;
+        return elevatorRotation.get_position() / ElintConfig::CENTIDEG_TO_INCHES;
     }
 
     void resetEncoders() {
@@ -283,6 +307,10 @@ public:
 
 
     void setState(ElintState state) {
+        if (state == ElintState::INTAKE && !usingIntake &&
+            (currentState != ElintState::INTAKESTOW || !stateComplete)) {
+            state = ElintState::INTAKESTOW;
+        }
         if (state == currentState) return;
 
         currentState = state;
@@ -323,6 +351,9 @@ public:
 
         switch (currentState) {
             case ElintState::IDLE:
+                rightElint.move(0); 
+                leftElint.move(0); 
+                middleRoller.move(0);
                 break;
             case ElintState::INTAKE:
                 rightElint.move(127); // belt moves forwards
@@ -336,6 +367,12 @@ public:
                 rightElint.move(-127); // belt moves backwards
                 leftElint.move(127); // first roller backwards
                 middleRoller.move(-127); // middle roller backwards
+                break;
+            case ElintState::INTAKESTOW:
+                runIntakeStow();
+                break;
+            case ElintState::INTAKEPICKUP:
+                runIntakePickup();
                 break;
             case ElintState::SCORE:
                 runScore();
