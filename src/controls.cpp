@@ -81,9 +81,9 @@ inline void elintControls()
 {
     const ElintState state = elint.getState();
 
-    // if (controller.get_digital_new_press(Buttons::R2)) {
-    //     elint.setState(ElintState::SCORE);
-    // }
+    if (controller.get_digital_new_press(Buttons::R2)) {
+        elint.setState(ElintState::SCORE);
+    }
 
     if (controller.get_digital(Buttons::RIGHT)) {
         elint.setState(ElintState::MANUAL);
@@ -103,6 +103,9 @@ inline void elintControls()
             elint.setState(ElintState::INTAKEPICKUP);
         } else if (claw.getState() == ClawState::CLAMP) {
             claw.setState(ClawState::MATCHLOAD);
+            if(elint.getPosition() < 8) {
+                elint.setState(ElintState::MATCHLOAD);
+            }
         } else {
             claw.setState(ClawState::CLAMP);
         }
@@ -162,10 +165,11 @@ inline void displayData()
     const lemlib::Pose trackingPose = localization.getTrackingPose();
     const lemlib::Pose correctedPose = localization.getCorrectedPose();
 
-    pros::screen::print(TEXT_MEDIUM_CENTER, 0, "STATE");
-    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2i", elevatorRotation.get_position());
-    pros::screen::print(TEXT_MEDIUM_CENTER, 2, "Y: %.2f in", controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y));
-    pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X));
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 0, "STATE");
+    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2i", sortDist.get_distance());
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 2, "Y: %.2f in", controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y));
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X));
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 3, "pos %.2f", elevatorRotation.get_velocity() / 3);
 
     // pros::screen::print(TEXT_MEDIUM_CENTER, 4, "MCL CORRECTED (%s)", enableMclCorrections ? "ON" : "OFF");
     // pros::screen::print(TEXT_MEDIUM_CENTER, 5, "X: %.2f in", correctedPose.x);

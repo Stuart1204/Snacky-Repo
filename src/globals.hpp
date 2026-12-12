@@ -36,10 +36,10 @@
 #define matchloadDistPort 7 
 #define elevatorRotationPort -2
 #define leftDistPort 5 
-#define rightDistPort 13 
+#define rightDistPort 11 
 #define frontDistPort 6
 #define backDistPort 10
-#define sortDistPort 2
+#define sortDistPort 13
 #define clawDistancePort 11
 #define wireExpanderPort 4
 

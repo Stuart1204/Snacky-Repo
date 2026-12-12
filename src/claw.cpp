@@ -7,6 +7,7 @@ namespace ClawConfig {
     constexpr double KP = 1.5;
     constexpr double KI = 0.0;
     constexpr double KD = 1;
+    constexpr double SETTLEDEGS = 15;
 }
 
 enum class ClawState {
@@ -52,6 +53,14 @@ public:
         return (clawMotor.get_position() / 3);
     }
 
+    bool isSettled() {
+        if(fabs(targetAngle - getPosition()) < ClawConfig::SETTLEDEGS) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
     void run() {
         switch (currentState) {
             case ClawState::MATCHLOAD:
@@ -64,7 +73,7 @@ public:
                 setTargetAngle(70);
                 break;
             case ClawState::INTAKEGRAB:
-                setTargetAngle(35);
+                setTargetAngle(31);
                 break;
         }
 
