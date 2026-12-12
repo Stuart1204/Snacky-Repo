@@ -14,7 +14,7 @@ namespace ElintConfig {
     constexpr double CENTIDEG_TO_INCHES = 3100.0;
     constexpr double INTAKE_ELEV = 8.5; //elev height when running intake stow
     constexpr double INTAKE_PICKUP_ELEV = 15; //elev height when running intake PICKUP
-    constexpr double MATCHLOAD_ELEV = 2.5;
+    constexpr double MATCHLOAD_ELEV = 3;
     constexpr double SCORE_VELO_THRESHOLD = 0.4; // idk random tuned number
 
     constexpr double PIN_0_ELEV = 0.5; 
@@ -244,24 +244,34 @@ private:
 
     }
 
+    bool isAboveCurrentThreshold() {
+        constexpr int CONTACT_CURRENT_MA = 1200;
+        return std::max<int32_t>({0, rightElint.get_current_draw(), leftElint.get_current_draw()}) >
+               CONTACT_CURRENT_MA;
+    }
+
+    bool isStalled() {
+        constexpr double STALL_VELOCITY_RPM = 100.0;
+        const double actualVelocity = std::max(
+            {std::fabs(rightElint.get_actual_velocity()), std::fabs(leftElint.get_actual_velocity())});
+        return actualVelocity < STALL_VELOCITY_RPM || isAboveCurrentThreshold();
+    }
+
     void runScore() {
+        liftTarget = ElintConfig::MATCHLOAD_ELEV;
+
         switch (phase) {
             case 0:
-                liftTarget = ElintConfig::MATCHLOAD_ELEV;
-                if(!elevatorMoving) {
-                    if(pros::millis() - scoreStartTime > 200) {
-                        elevatorMoving = true;
-                    }
-                } else {
-                    if(fabs(elevatorRotation.get_velocity() / ElintConfig::CENTIDEG_TO_INCHES) < ElintConfig::SCORE_VELO_THRESHOLD) {
-                        claw.setState(ClawState::MATCHLOAD);
-                        setState(ElintState::MATCHLOAD);
-                        phase = 1;
-                    }
+                maxSpeed = 105;
+                if(pros::millis() - scoreStartTime >= 200 && isStalled()) {
+                    maxSpeed = 0;
+                    phase = 1;
                 }
                 break;
             case 1:
-                break;
+                maxSpeed = 0;
+                claw.setState(ClawState::MATCHLOAD);
+                setState(ElintState::MATCHLOAD);
         }
     }
 
@@ -329,6 +339,15 @@ public:
             state = ElintState::INTAKESTOW;
         }
         if (state == currentState) return;
+
+        if (currentState == ElintState::SCORE) {
+            rightElint.set_current_limit(2500);
+            leftElint.set_current_limit(2500);
+        }
+        if (state == ElintState::SCORE) {
+            rightElint.set_current_limit(1350);
+            leftElint.set_current_limit(1350);
+        }
 
         currentState = state;
         phase = 0;
