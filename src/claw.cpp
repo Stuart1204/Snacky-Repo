@@ -64,10 +64,10 @@ public:
     void run() {
         switch (currentState) {
             case ClawState::MATCHLOAD:
-                setTargetAngle(50);
+                setTargetAngle(36);
                 break;
             case ClawState::CLAMP:
-                setTargetAngle(0);
+                setTargetAngle(-15);
                 break;
             case ClawState::GROUND:
                 setTargetAngle(70);

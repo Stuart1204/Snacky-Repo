@@ -14,7 +14,7 @@ namespace ElintConfig {
     constexpr double CENTIDEG_TO_INCHES = 3100.0;
     constexpr double INTAKE_ELEV = 8.5; //elev height when running intake stow
     constexpr double INTAKE_PICKUP_ELEV = 15; //elev height when running intake PICKUP
-    constexpr double MATCHLOAD_ELEV = 3;
+    constexpr double MATCHLOAD_ELEV = 2.875;
     constexpr double SCORE_VELO_THRESHOLD = 0.4; // idk random tuned number
 
     constexpr double PIN_0_ELEV = 0.5; 
@@ -217,12 +217,14 @@ private:
     void runIntakePickup() {
         switch (phase) {
             case 0:
+                middleRoller.move(127);
                 claw.setState(ClawState::CLAMP);
                 liftTarget = getPosition() + 1.2;
-                if(pros::millis() - intakePickupTime > 150) {
+                if(pros::millis() - intakePickupTime > 220) {
                     phase = 1;
                 }
             case 1:
+                middleRoller.move(127);
                 liftTarget = ElintConfig::INTAKE_PICKUP_ELEV;
                 if (isLiftSettled()) {
                     phase = 2;
@@ -234,6 +236,7 @@ private:
                     ElintConfig::INTAKE_STOW_WRIST_DELAY_MS) {
                     stateComplete = true;
                     setState(ElintState::MOVETO);
+                    middleRoller.move(0);
                     setLiftHeight(getPosition());
                 }
                 break;
@@ -262,7 +265,7 @@ private:
 
         switch (phase) {
             case 0:
-                maxSpeed = 105;
+                maxSpeed = 90;
                 if(pros::millis() - scoreStartTime >= 200 && isStalled()) {
                     maxSpeed = 0;
                     phase = 1;
