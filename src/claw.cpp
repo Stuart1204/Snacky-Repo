@@ -15,6 +15,7 @@ enum class ClawState {
     CLAMP,
     GROUND,
     INTAKEGRAB,
+    SCORE
 };
 
 class Claw {
@@ -74,6 +75,9 @@ public:
                 break;
             case ClawState::INTAKEGRAB:
                 setTargetAngle(31);
+                break;
+            case ClawState::SCORE:
+                setTargetAngle(20);
                 break;
         }
 

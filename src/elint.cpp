@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 namespace ElintConfig {
     constexpr double CENTIDEG_TO_INCHES = 3100.0;
@@ -93,6 +94,21 @@ private:
     void stopMotors() {
         rightElint.move(0);
         leftElint.move(0);
+    }
+
+    void logMotorTelemetry() {
+        constexpr uint32_t LOG_INTERVAL_MS = 100;
+        static uint32_t lastLogTime = 0;
+        const uint32_t now = pros::millis();
+        if(now - lastLogTime < LOG_INTERVAL_MS) return;
+        lastLogTime = now;
+
+        std::printf("%lu ELINT L %.2f RPM %ld mA | R %.2f RPM %ld mA\n",
+                    static_cast<unsigned long>(now),
+                    leftElint.get_actual_velocity(),
+                    static_cast<long>(leftElint.get_current_draw()),
+                    rightElint.get_actual_velocity(),
+                    static_cast<long>(rightElint.get_current_draw()));
     }
 
     void switchPto() {
@@ -262,10 +278,10 @@ private:
 
     void runScore() {
         liftTarget = ElintConfig::MATCHLOAD_ELEV;
-
         switch (phase) {
             case 0:
                 maxSpeed = 90;
+                claw.setState(ClawState::SCORE);
                 if(pros::millis() - scoreStartTime >= 200 && isStalled()) {
                     maxSpeed = 0;
                     phase = 1;
@@ -387,6 +403,7 @@ public:
     }
 
     void run() {
+        logMotorTelemetry();
 
         if(switchingPto) {
             switchPto();
