@@ -7,6 +7,7 @@
 #include "controls.cpp"
 #include "pros/rtos.hpp"
 #include "pin_colour.hpp"
+#include <algorithm>
 
 void initialize()
 {
@@ -39,6 +40,7 @@ void competition_initialize() {}
 
 void autonomous()
 {
+	autoAimPinStack(false);
 	isAutonomous = true;
 }
 
