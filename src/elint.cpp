@@ -38,7 +38,7 @@ namespace ElintConfig {
     constexpr uint32_t WRIST_EXTEND_TIME_MS = 300;
     constexpr uint32_t WRIST_RETRACT_TIME_MS = 300;
     constexpr uint32_t CLAW_ACTIVATE_DELAY_MS = 300;
-    constexpr uint32_t INTAKE_STOW_WRIST_DELAY_MS = 50;
+    constexpr uint32_t INTAKE_STOW_WRIST_DELAY_MS = 200;
     constexpr uint32_t PTO_SWITCH_DELAY_MS = 100;
     constexpr int SCORE_RESET_TRAVEL_CENTIDEG = 2500;
 

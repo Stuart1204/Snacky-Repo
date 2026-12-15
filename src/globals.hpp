@@ -32,22 +32,22 @@
 #define clawPort -5
 // Provisional turntable motor port
 //sensor ports
-#define imuPort 16
-#define matchloadDistPort 7 
+#define imuPort 8
+#define matchloadDistPort 16610 
 #define elevatorRotationPort -2
-#define leftDistPort 5 
-#define rightDistPort 11 
-#define frontDistPort 6
-#define backDistPort 10
+#define leftDistPort 16610
+#define rightDistPort 7 
+#define frontDistPort 16610
+#define backDistPort 3
 #define sortDistPort 13
-#define clawDistancePort 11
+#define clawDistancePort 16610
 #define wireExpanderPort 4
 
 
-#define verticalEncoderPort 8
+#define verticalEncoderPort -14
 
 //solenoids
-#define doinkerPort 'G'
+#define pullPistonPort 'E'
 
 #define wristPistonPort 'B' // port on the 3-wire expander
 
@@ -153,7 +153,7 @@ inline pros::Motor clawMotor(clawPort, pros::v5::MotorGears::rpm_200);
 inline pros::Motor middleRoller(middleRollerPort, pros::v5::MotorGears::rpm_200);
 
 // pneumatics
-inline pros::adi::DigitalOut doinkerPiston(doinkerPort, LOW);
+inline pros::adi::DigitalOut pullPiston(pullPistonPort, LOW);
 inline pros::adi::DigitalOut wristPiston({wireExpanderPort, wristPistonPort}, HIGH);
 inline pros::adi::DigitalOut elintPtoOutput(elintPtoPort, LOW);
 

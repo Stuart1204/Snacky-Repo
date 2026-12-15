@@ -73,7 +73,7 @@ public:
                 setTargetAngle(70);
                 break;
             case ClawState::INTAKEGRAB:
-                setTargetAngle(31);
+                setTargetAngle(37);
                 break;
         }
 
