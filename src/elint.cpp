@@ -265,6 +265,7 @@ private:
 
         switch (phase) {
             case 0:
+                claw.setState(ClawState::SCORE);
                 maxSpeed = 90;
                 if(pros::millis() - scoreStartTime >= 200 && isStalled()) {
                     maxSpeed = 0;
