@@ -81,6 +81,55 @@ inline void goalReset() {
     controller.rumble(".");
 }
 
+// auto grabs pin-stack
+inline void autoAimPinStack(bool direction) {
+    int TIMEOUT = 1000; // milliseconds
+    int DISTANCE_THRESHOLD = 30;
+    float currentHeading;
+    float currentDistance;
+    uint32_t startTime = pros::millis();
+    elint.setState(ElintState::MATCHLOAD);
+    claw.setState(ClawState::GROUND);
+
+    while(true) {
+        if(direction) {
+            rightMotors.move(-60);
+            leftMotors.move(0);
+        } else {
+            rightMotors.move(0);
+            leftMotors.move(-60);
+        }
+        if(backDistSensor.get_distance() * MM_TO_INCHES < DISTANCE_THRESHOLD) {
+            currentHeading = chassis.getPose().theta;
+            currentDistance = backDistSensor.get_distance() * MM_TO_INCHES;
+            break;
+        }
+        if(pros::millis() - startTime > TIMEOUT) {
+            return;
+        }
+    }
+    if(direction) {
+            rightMotors.move(0);
+            leftMotors.move(-50);
+        } else {
+            rightMotors.move(-50);
+            leftMotors.move(0);
+        }
+    pros::delay(150);
+    lemlib::Pose currentPose = chassis.getPose();
+    float headingRadians = (currentPose.theta + 180.0) * M_PI / 180.0;
+    float x = currentPose.x + currentDistance * sin(headingRadians);
+    float y = currentPose.y + currentDistance * cos(headingRadians);
+    chassis.moveToPoint(x,y,1500, {.forwards = false, .minSpeed = 5, .earlyExitRange = 5});
+    while(chassis.isInMotion()) {
+        if(backDistSensor.get_distance() < 160) {
+            claw.setState(ClawState::CLAMP);
+            break;
+        }
+    }
+    chassis.waitUntilDone();
+    claw.setState(ClawState::CLAMP);
+}
 
 inline void driveDistance(float targetDist, int maxSpeed) {
     float TARGET_THRESHOLD = .5; // inches

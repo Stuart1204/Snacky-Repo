@@ -65,11 +65,11 @@ inline double shapeDriveThrottle(double requested, double elevatorHeight) {
 inline void intakeControls() {
     const ElintState state = elint.getState();
 
-    if(controller.get_digital(Buttons::L1) && controller.get_digital(Buttons::L2)) {
+    if(controller.get_digital(Buttons::L1) && controller.get_digital(Buttons::L2) && elint.getState() != ElintState::INTAKEPICKUP) {
         elint.setState(ElintState::SORTINTAKE);
     } else if (controller.get_digital(Buttons::L2)) {
         elint.setState(ElintState::OUTTAKE);
-    } else if (controller.get_digital(Buttons::L1)) {
+    } else if (controller.get_digital(Buttons::L1) && elint.getState() != ElintState::INTAKEPICKUP) {
         elint.setState(ElintState::INTAKE);
     } else if (state == ElintState::INTAKE || state == ElintState::OUTTAKE || state == ElintState::SORTINTAKE) {
         elint.setState(ElintState::IDLE);
@@ -114,15 +114,10 @@ inline void elintControls()
 
 inline void activatePistons()
 {
-    // The doinker is allowed only with the wrist retracted; extending the wrist retracts it.
-    // if (controller.get_digital_new_press(Buttons::A) &&
-    //     wrist.getState() == )
-    // {
-    //     doinker.toggle();
-    // }
-    // if (wrist.getState() == ElintConfig::WRIST_EXTENDED) {
-    //     doinker.setState(false);
-    // }
+    if (controller.get_digital_new_press(Buttons::A))
+    {
+        pull.toggle();
+    }
     if (controller.get_digital_new_press(Buttons::DOWN))
     {
         wrist.toggle();
@@ -161,20 +156,18 @@ inline void subsystemControls()
 
 /** Displays raw wheel/IMU odometry and the MCL estimate in LemLib units. */
 inline void displayData()
-{
-    const lemlib::Pose trackingPose = localization.getTrackingPose();
-    const lemlib::Pose correctedPose = localization.getCorrectedPose();
+{   
+    lemlib::Pose pose = chassis.getPose();
 
     // pros::screen::print(TEXT_MEDIUM_CENTER, 0, "STATE");
-    pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2i", sortDist.get_distance());
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2i", sortDist.get_distance());
     // pros::screen::print(TEXT_MEDIUM_CENTER, 2, "Y: %.2f in", controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y));
     // pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X));
     // pros::screen::print(TEXT_MEDIUM_CENTER, 3, "pos %.2f", elevatorRotation.get_velocity() / 3);
 
-    // pros::screen::print(TEXT_MEDIUM_CENTER, 4, "MCL CORRECTED (%s)", enableMclCorrections ? "ON" : "OFF");
-    // pros::screen::print(TEXT_MEDIUM_CENTER, 5, "X: %.2f in", correctedPose.x);
-    // pros::screen::print(TEXT_MEDIUM_CENTER, 6, "Y: %.2f in", correctedPose.y);
-    // pros::screen::print(TEXT_MEDIUM_CENTER, 7, "Theta: %.2f deg", correctedPose.theta);
+    pros::screen::print(TEXT_MEDIUM_CENTER, 5, "X: %.2f in", pose.x);
+    pros::screen::print(TEXT_MEDIUM_CENTER, 6, "Y: %.2f in", pose.y);
+    pros::screen::print(TEXT_MEDIUM_CENTER, 7, "Theta: %.2f deg", pose.theta);
 }
 
 class button

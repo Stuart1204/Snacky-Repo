@@ -55,6 +55,9 @@ public:
     }
 
     bool isSettled() {
+        if(currentState == ClawState::CLAMP && fabs(15 - getPosition()) < ClawConfig::SETTLEDEGS) {
+            return true;
+        }
         if(fabs(targetAngle - getPosition()) < ClawConfig::SETTLEDEGS) {
             return true;
         } else {
@@ -74,7 +77,10 @@ public:
                 setTargetAngle(70);
                 break;
             case ClawState::INTAKEGRAB:
-                setTargetAngle(31);
+                setTargetAngle(37);
+                break;
+            case ClawState::SCORE:
+                setTargetAngle(20);
                 break;
             case ClawState::SCORE:
                 setTargetAngle(20);
