@@ -55,6 +55,9 @@ public:
     }
 
     bool isSettled() {
+        if(currentState == ClawState::CLAMP && fabs(15 - getPosition()) < ClawConfig::SETTLEDEGS) {
+            return true;
+        }
         if(fabs(targetAngle - getPosition()) < ClawConfig::SETTLEDEGS) {
             return true;
         } else {

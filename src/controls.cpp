@@ -65,11 +65,11 @@ inline double shapeDriveThrottle(double requested, double elevatorHeight) {
 inline void intakeControls() {
     const ElintState state = elint.getState();
 
-    if(controller.get_digital(Buttons::L1) && controller.get_digital(Buttons::L2)) {
+    if(controller.get_digital(Buttons::L1) && controller.get_digital(Buttons::L2) && elint.getState() != ElintState::INTAKEPICKUP) {
         elint.setState(ElintState::SORTINTAKE);
     } else if (controller.get_digital(Buttons::L2)) {
         elint.setState(ElintState::OUTTAKE);
-    } else if (controller.get_digital(Buttons::L1)) {
+    } else if (controller.get_digital(Buttons::L1) && elint.getState() != ElintState::INTAKEPICKUP) {
         elint.setState(ElintState::INTAKE);
     } else if (state == ElintState::INTAKE || state == ElintState::OUTTAKE || state == ElintState::SORTINTAKE) {
         elint.setState(ElintState::IDLE);

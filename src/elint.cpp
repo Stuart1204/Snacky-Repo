@@ -338,7 +338,7 @@ public:
 
 
     void setState(ElintState state) {
-        if (state == ElintState::INTAKE && !usingIntake &&
+        if (state == ElintState::INTAKE && wrist.getState() &&
             (currentState != ElintState::INTAKESTOW || !stateComplete)) {
             state = ElintState::INTAKESTOW;
         }
