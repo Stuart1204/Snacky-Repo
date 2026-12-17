@@ -15,16 +15,18 @@ namespace ElintConfig {
     constexpr double INTAKE_ELEV = 8.5; //elev height when running intake stow
     constexpr double INTAKE_PICKUP_ELEV = 15; //elev height when running intake PICKUP
     constexpr double MATCHLOAD_ELEV = 2.875;
+    constexpr double PIN_ISO_ELEV = 4.1;
     constexpr double SCORE_VELO_THRESHOLD = 0.4; // idk random tuned number
 
-    constexpr double PIN_0_ELEV = 0.5; 
-    constexpr double PIN_1_ELEV = 8.6;
-    constexpr double PIN_2_ELEV = 15.6;
-    constexpr double PIN_3_ELEV = 24.1;
-    constexpr double PIN_4_ELEV = 32.6;
+    constexpr double PIN_0_ELEV = 4.2; 
+    constexpr double PIN_1_ELEV = 10.5;
+    constexpr double PIN_2_ELEV = 16.5;
+    constexpr double PIN_3_ELEV = 22.5;
+    constexpr double PIN_4_ELEV = 28.5;
+    constexpr double PIN_5_ELEV = 34.5;
     constexpr double PIN_MAX_ELEV = 40.0;
-    constexpr double PIN_HEIGHTS[] = {PIN_0_ELEV, PIN_1_ELEV, PIN_2_ELEV, PIN_3_ELEV, PIN_4_ELEV};
-    constexpr int NUM_PIN_LEVELS = 5;
+    constexpr double PIN_HEIGHTS[] = {PIN_0_ELEV, PIN_1_ELEV, PIN_2_ELEV, PIN_3_ELEV, PIN_4_ELEV, PIN_5_ELEV};
+    constexpr int NUM_PIN_LEVELS = 6;
     constexpr double ALLIANCE_OFFSET = 3.5;
 
     constexpr double GROUND_PICKUP_ELEV = 5.0;
@@ -40,6 +42,7 @@ namespace ElintConfig {
     constexpr uint32_t CLAW_ACTIVATE_DELAY_MS = 300;
     constexpr uint32_t INTAKE_STOW_WRIST_DELAY_MS = 200;
     constexpr uint32_t PTO_SWITCH_DELAY_MS = 100;
+    constexpr uint32_t CLAMP_LIFT_DELAY = 200;
     constexpr int SCORE_RESET_TRAVEL_CENTIDEG = 2500;
 
     constexpr int INTAKE_SPEED = 127; // values are flipped due to gearing
@@ -80,11 +83,14 @@ private:
     int manualSpeed = 0;
 
     int maxSpeed = 127;
+    int odomPosition = 0;
 
     uint32_t ptoStartTime = 0;
     uint32_t wristLastChangeTime = 0;
     uint32_t scoreStartTime = 0;
     uint32_t intakePickupTime = 0;
+    uint32_t intakeStowTime = 0;
+    uint32_t clampSettledTime = 0;
 
     static double clampD(double value, double low, double high) {
         return std::clamp(value, low, high);
@@ -198,7 +204,7 @@ private:
             case 0:
                 liftTarget = ElintConfig::INTAKE_ELEV;
                 claw.setState(ClawState::INTAKEGRAB);
-                if (isLiftSettled()) {
+                if (isLiftSettled() || pros::millis() - intakeStowTime > 1500) {
                     wrist.setState(false);
                     wristLastChangeTime = pros::millis();
                     phase = 1;
@@ -222,11 +228,12 @@ private:
                 liftTarget = getPosition() + 1.2;
                 if(pros::millis() - intakePickupTime > 220) {
                     phase = 1;
+                    intakePickupTime = pros::millis();
                 }
             case 1:
                 middleRoller.move(127);
                 liftTarget = ElintConfig::INTAKE_PICKUP_ELEV;
-                if (isLiftSettled()) {
+                if (isLiftSettled() || pros::millis() - intakePickupTime > 1500) {
                     phase = 2;
                     wrist.setState(true);
                 }
@@ -257,25 +264,33 @@ private:
         constexpr double STALL_VELOCITY_RPM = 100.0;
         const double actualVelocity = std::max(
             {std::fabs(rightElint.get_actual_velocity()), std::fabs(leftElint.get_actual_velocity())});
+        std::cout<<"Is Stalled";
         return actualVelocity < STALL_VELOCITY_RPM || isAboveCurrentThreshold();
+
     }
 
     void runScore() {
-        liftTarget = ElintConfig::MATCHLOAD_ELEV;
-
         switch (phase) {
             case 0:
+                liftTarget = ElintConfig::MATCHLOAD_ELEV;
                 claw.setState(ClawState::SCORE);
-                maxSpeed = 90;
+                maxSpeed = 80;
                 if(pros::millis() - scoreStartTime >= 200 && isStalled()) {
                     maxSpeed = 0;
+                    liftTarget = getPosition();
                     phase = 1;
                 }
                 break;
             case 1:
-                maxSpeed = 0;
+                claw.setState(ClawState::GROUND);
+                if(vertical_rotation.get_position() - odomPosition > 2750) {
+                    phase = 2;
+                }
+                break;
+            case 2:
                 claw.setState(ClawState::MATCHLOAD);
                 setState(ElintState::MATCHLOAD);
+                break;
         }
     }
 
@@ -318,6 +333,7 @@ public:
     }
 
     void setLiftHeight(float height) {
+        setState(ElintState::MOVETO);
         liftTarget = height;
     }
 
@@ -353,6 +369,14 @@ public:
             leftElint.set_current_limit(1350);
         }
 
+        if(currentState == ElintState::INTAKEPICKUP  && state != ElintState::MOVETO) {
+            return;
+        }
+
+        if(currentState == ElintState::INTAKESTOW && state != ElintState::INTAKE) {
+            return;
+        }
+
         currentState = state;
         phase = 0;
         stateComplete = false;
@@ -374,6 +398,8 @@ public:
             case ElintState::SCORE:
                 elevatorMoving = false;
                 scoreStartTime = pros::millis();
+                odomPosition = vertical_rotation.get_position();
+                std::cout<<odomPosition;
                 break;
             case ElintState::INTAKE:
                 usingIntake = true;
@@ -384,6 +410,13 @@ public:
             case ElintState::INTAKEPICKUP:
                 claw.setState(ClawState::CLAMP);
                 intakePickupTime = pros::millis();
+                break;
+            case ElintState::INTAKESTOW:
+                intakeStowTime = pros::millis();
+                break;
+            case ElintState::MATCHLOAD:
+                clampSettledTime = 0;
+                break;
         }
     }
 
@@ -425,9 +458,17 @@ public:
             case ElintState::MATCHLOAD:
                 if(claw.getState() == ClawState::CLAMP) {
                     if(claw.isSettled()) {
-                        setLiftHeight(ElintConfig::MATCHLOAD_ELEV + 1.6);
+                        if(clampSettledTime == 0) {
+                            clampSettledTime = pros::millis();
+                        }
+                        if(pros::millis() - clampSettledTime >= ElintConfig::CLAMP_LIFT_DELAY) {
+                            setLiftHeight(ElintConfig::MATCHLOAD_ELEV + 1.6);
+                        }
+                    } else {
+                        clampSettledTime = 0;
                     }
                 } else {
+                    clampSettledTime = 0;
                     setLiftHeight(ElintConfig::MATCHLOAD_ELEV); 
                 }
                 break;

@@ -110,6 +110,11 @@ inline void elintControls()
             claw.setState(ClawState::CLAMP);
         }
     }
+    if(controller.get_digital_new_press(Buttons::X)) {
+        if(claw.getState() == ClawState::MATCHLOAD) {
+            claw.setState(ClawState::GROUND);
+        }
+    }
 }
 
 inline void activatePistons()
@@ -161,7 +166,7 @@ inline void displayData()
 
     // pros::screen::print(TEXT_MEDIUM_CENTER, 0, "STATE");
     // pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2i", sortDist.get_distance());
-    // pros::screen::print(TEXT_MEDIUM_CENTER, 2, "Y: %.2f in", controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y));
+    pros::screen::print(TEXT_MEDIUM_CENTER, 2, "height: %.2f in", elint.getPosition());
     // pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X));
     // pros::screen::print(TEXT_MEDIUM_CENTER, 3, "pos %.2f", elevatorRotation.get_velocity() / 3);
 

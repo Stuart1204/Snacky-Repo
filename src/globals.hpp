@@ -76,6 +76,7 @@ inline bool isSkillsMacro = false;
 inline bool matchloadJitter = false;
 inline bool resetTime = false;
 inline bool fastMatchload = false;
+inline bool releasePto = false;
 
 // global constants
 
@@ -154,7 +155,7 @@ inline pros::Motor middleRoller(middleRollerPort, pros::v5::MotorGears::rpm_200)
 
 // pneumatics
 inline pros::adi::DigitalOut pullPiston(pullPistonPort, LOW);
-inline pros::adi::DigitalOut wristPiston({wireExpanderPort, wristPistonPort}, HIGH);
+inline pros::adi::DigitalOut wristPiston({wireExpanderPort, wristPistonPort}, LOW);
 inline pros::adi::DigitalOut elintPtoOutput(elintPtoPort, LOW);
 
 
