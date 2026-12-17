@@ -2,6 +2,7 @@
 #include "autons.cpp"
 #include "claw.cpp"
 #include "elint.cpp"
+#include "piston.cpp"
 #include "pros/abstract_motor.hpp"
 #include "pros/motors.h"
 #include "controls.cpp"
@@ -33,14 +34,16 @@ void initialize()
 }
 
 void disabled() {
-
+	if(releasePto) {
+		elintPto.setState(true);
+	}
 }
 
 void competition_initialize() {}
 
 void autonomous()
 {
-	autoAimPinStack(false);
+	SAWP();
 	isAutonomous = true;
 }
 

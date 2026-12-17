@@ -80,7 +80,7 @@ public:
                 setTargetAngle(37);
                 break;
             case ClawState::SCORE:
-                setTargetAngle(20);
+                setTargetAngle(-10);
                 break;
             case ClawState::SCORE:
                 setTargetAngle(20);

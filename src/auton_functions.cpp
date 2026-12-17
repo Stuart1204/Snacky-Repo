@@ -81,6 +81,8 @@ inline void goalReset() {
     controller.rumble(".");
 }
 
+
+
 // auto grabs pin-stack
 inline void autoAimPinStack(bool direction) {
     int TIMEOUT = 1000; // milliseconds
@@ -667,6 +669,35 @@ inline void driveToDistance(float distance) {
     linearPID.reset();
     leftMotors.move(0);
     rightMotors.move(0);
+}
+
+inline void autoGroundPinstack () {
+    while(chassis.isInMotion()) {
+        if(backDistSensor.get_distance() < 160) {
+            claw.setState(ClawState::CLAMP);
+            break;
+        }
+    }
+}
+
+
+inline void skillsAquireAllianceMatchload() {
+    moveToPoint(-48, -60, true, true);
+    turnToHeading(90, true);
+    rightResetPos();
+
+    moveToPoint(-66, -60, false, true, false);
+    autoGroundPinstack();
+}
+
+inline void skillsgoToAllianceGoalFar(int heightLevel) {
+    moveToPoint(-48, -60, true, true, true);
+    elint.setLiftHeight(ElintConfig::PIN_HEIGHTS[heightLevel]);
+    moveToPoint(-28, -52, false, true, true);
+    elint.setState(ElintState::SCORE);
+    goalReset();
+    rightResetPos();
+    pros::delay(350);
 }
 #endif
 
