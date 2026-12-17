@@ -43,7 +43,14 @@ void competition_initialize() {}
 
 void autonomous()
 {
-	SAWP();
+	//SAWP();
+	//clawMotor.set_zero_position(-18 * 3);
+	// chassis.setPose(0,0,0);
+	// claw.setState(ClawState::MATCHLOAD);
+	// chassis.moveToPoint(0, -10, 1000, {.maxSpeed = 20});
+	 skillsAuton();
+	// claw.setState(ClawState::MATCHLOAD);
+	//autoGroundPinstack();
 	isAutonomous = true;
 }
 

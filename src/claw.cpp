@@ -82,9 +82,6 @@ public:
             case ClawState::SCORE:
                 setTargetAngle(-10);
                 break;
-            case ClawState::SCORE:
-                setTargetAngle(20);
-                break;
         }
 
         double output = static_cast<double>(positionPID.update(targetAngle - getPosition()));

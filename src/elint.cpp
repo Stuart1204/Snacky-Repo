@@ -103,18 +103,12 @@ private:
     }
 
     void logMotorTelemetry() {
-        constexpr uint32_t LOG_INTERVAL_MS = 100;
+        constexpr uint32_t LOG_INTERVAL_MS = 200;
         static uint32_t lastLogTime = 0;
         const uint32_t now = pros::millis();
         if(now - lastLogTime < LOG_INTERVAL_MS) return;
         lastLogTime = now;
-
-        std::printf("%lu ELINT L %.2f RPM %ld mA | R %.2f RPM %ld mA\n",
-                    static_cast<unsigned long>(now),
-                    leftElint.get_actual_velocity(),
-                    static_cast<long>(leftElint.get_current_draw()),
-                    rightElint.get_actual_velocity(),
-                    static_cast<long>(rightElint.get_current_draw()));
+        std::cout<<"backDist: "<<backDistSensor.get_distance() * MM_TO_INCHES <<"\n";
     }
 
     void switchPto() {

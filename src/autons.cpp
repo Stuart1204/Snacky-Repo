@@ -8,60 +8,63 @@
 
 inline void skillsAuton() {
     chassis.setPose(-60.5, 0, -90);
+    clawMotor.set_zero_position(-18 * 3);
     pull.setState(true);
-    isAutoReset = true;
+    wrist.setState(true);
     isAutonSkills = true;
-    moveToPoint(-48, 0, false, false, false);
+    moveToPoint(-48, 0, false, false, true);
     elint.setLiftHeight(ElintConfig::PIN_0_ELEV);
     moveToPoint(-48, -20, false, true, true);
     pull.setState(false);
     elint.setState(ElintState::SCORE);
-    leftResetPos();
     goalReset();
     pros::delay(350);
    
-    moveToPoint(-48, -10, true, false, true);
-    moveToPoint(-24, -24, false, true);
-    autoGroundPinstack();
+    moveToPoint(-48, -3, true, false, true);
+    moveToPoint(-26, -24, false, true, false);
+    claw.setState(ClawState::CLAMP);
+    pros::delay(300);
     elint.setLiftHeight(ElintConfig::PIN_1_ELEV);
 
-    moveToPoint(-42, -24, false, true, true);
+
+    moveToPoint(-48, -25, false, true, true);
     elint.setState(ElintState::SCORE);
     goalReset();
     pros::delay(350);
 
     moveToPoint(-24, -24, true, false, true);
-    moveToPoint(-48, -48, false, true, false);
-    autoGroundPinstack();
+    moveToPoint(-46, -46, false, true, false);
+    //autoAimPinStack(false, -48, -48);
+    claw.setState(ClawState::CLAMP);
+    pros::delay(300);
     elint.setLiftHeight(ElintConfig::PIN_2_ELEV);
 
-    moveToPoint(-48, -30, false, true, false);
-    elint.setState(ElintState::SCORE);
-    goalReset();
-    rightResetPos();
-    pros::delay(350);
-    skillsAquireAllianceMatchload();
-    elint.setLiftHeight(ElintConfig::PIN_3_ELEV);
-    moveToPoint(-48, -60, true, true, true);
     moveToPoint(-48, -28, false, true, true);
     elint.setState(ElintState::SCORE);
     goalReset();
-    rightResetPos();
+    // rightResetPos();
+    pros::delay(350);
+    skillsAquireAllianceMatchload();
+    elint.setLiftHeight(ElintConfig::PIN_3_ELEV);
+    moveToPoint(-48, -26, false, true, true);
+    elint.setState(ElintState::SCORE);
+    goalReset();
+    //rightResetPos();
     pros::delay(350);
 
     moveToPoint(-48, -60, true, true);
     turnToHeading(90, true);
-    rightResetPos();
-    moveToPoint(-66, -60, false, true, false);
+    //rightResetPos();
     elint.setLiftHeight(ElintConfig::MATCHLOAD_ELEV-2);
-    autoGroundPinstack();
+    moveToPoint(-66, -60, false, true, false);
+    claw.setState(ClawState::CLAMP);
 
     moveToPoint(-48, -60, true, true, true);
     elint.setLiftHeight(ElintConfig::PIN_0_ELEV);
     moveToPoint(-28, -52, false, true, true);
     elint.setState(ElintState::SCORE);
     goalReset();
-    rightResetPos();
+    leftResetPos();
     pros::delay(350);
 
     skillsAquireAllianceMatchload();
@@ -77,14 +80,14 @@ inline void skillsAuton() {
     skillsgoToAllianceGoalFar(4);
     moveToPoint(-48, -60, true, true);
     turnToHeading(90, true);
-    rightResetPos();
-    moveToPoint(-66, -60, false, true, false);
+    //rightResetPos();
+    moveToPoint(-64, -60, false, true, false);
     elint.setLiftHeight(ElintConfig::MATCHLOAD_ELEV-2);
-    autoGroundPinstack();
+    claw.setState(ClawState::CLAMP);
 
     moveToPoint(0, -60, true, false, true);
     turnToHeading(180);
-    pull.setState(true);
+   //pull.setState(true);
     moveDrive(100, 250);
     moveDrive(-127, 500);
 
@@ -100,7 +103,8 @@ inline void skillsAuton() {
     moveToPoint(-12, 12, false, false, true);
     moveToPoint(0, 12, false,false, true);
     moveToPoint(24, 24, false, true, false);
-    autoGroundPinstack();
+    claw.setState(ClawState::CLAMP);
+    pros::delay(300);
     elint.setLiftHeight(ElintConfig::PIN_4_ELEV);
     moveToPoint(6, -6, false, false);
     elint.setState(ElintState::SCORE);

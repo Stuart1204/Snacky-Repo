@@ -20,7 +20,7 @@ private:
     mcl::OverrideField field;
     std::array<mcl::DistanceSensor, 4> wallSensors{
         mcl::DistanceSensor({&frontDistSensor, FRONT_DIST_OFFSET, 3, 10, 0.0f, 1.0f, 0.25f, true}),
-        mcl::DistanceSensor({&backDistSensor, -BACK_DIST_OFFSET, 2.5, 8, 180.0f, 1.0f, 0.25f, true}),
+        mcl::DistanceSensor({&backDistSensor, -BACK_DIST_OFFSET, BACK_DIST_LEFT_OFFSET, 8, 180.0f, 1.0f, 0.25f, true}),
         mcl::DistanceSensor({&leftDistSensor, 2, LEFT_DIST_OFFSET, 8, 90.0f, 1.0f, 0.25f, true}),
         mcl::DistanceSensor({&rightDistSensor, 1.5, -RIGHT_DIST_OFFSET, 8, -90.0f, 1.0f, 0.25f, true}),
     };

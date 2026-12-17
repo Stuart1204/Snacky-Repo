@@ -82,108 +82,177 @@ inline void goalReset() {
 }
 
 
-
-// auto grabs pin-stack
-inline void autoAimPinStack(bool direction) {
-    int TIMEOUT = 1000; // milliseconds
-    int DISTANCE_THRESHOLD = 30;
-    float currentHeading;
-    float currentDistance;
-    uint32_t startTime = pros::millis();
-    elint.setState(ElintState::MATCHLOAD);
-    claw.setState(ClawState::GROUND);
-
-    while(true) {
-        if(direction) {
-            rightMotors.move(-60);
-            leftMotors.move(0);
-        } else {
-            rightMotors.move(0);
-            leftMotors.move(-60);
-        }
-        if(backDistSensor.get_distance() * MM_TO_INCHES < DISTANCE_THRESHOLD) {
-            currentHeading = chassis.getPose().theta;
-            currentDistance = backDistSensor.get_distance() * MM_TO_INCHES;
-            break;
-        }
-        if(pros::millis() - startTime > TIMEOUT) {
-            return;
-        }
-    }
-    if(direction) {
-            rightMotors.move(0);
-            leftMotors.move(-50);
-        } else {
-            rightMotors.move(-50);
-            leftMotors.move(0);
-        }
-    pros::delay(150);
-    lemlib::Pose currentPose = chassis.getPose();
-    float headingRadians = (currentPose.theta + 180.0) * M_PI / 180.0;
-    float x = currentPose.x + currentDistance * sin(headingRadians);
-    float y = currentPose.y + currentDistance * cos(headingRadians);
-    chassis.moveToPoint(x,y,1500, {.forwards = false, .minSpeed = 5, .earlyExitRange = 5});
-    while(chassis.isInMotion()) {
-        if(backDistSensor.get_distance() < 160) {
-            claw.setState(ClawState::CLAMP);
-            break;
-        }
-    }
-    chassis.waitUntilDone();
-    claw.setState(ClawState::CLAMP);
-}
-
 inline void driveDistance(float targetDist, int maxSpeed) {
-    float TARGET_THRESHOLD = .5; // inches
-    int TIME_BEFORE_EXIT = 0; // in milliseconds
-    int TIMEOUT = 2500; // milliseconds
-    lemlib::PID linearPID{5.6,0,29, 0};
+    const float TARGET_THRESHOLD = 0.25f;
+    const int TIME_BEFORE_EXIT = 50;
+    const int TIMEOUT = 2500;
+    const int speedLimit = std::abs(maxSpeed);
+    const int minSpeed = speedLimit < 10 ? speedLimit : 10;
+    lemlib::PID linearPID{5.6, 0, 29, 0};
     bool inSettleZone = false;
-    uint32_t settleStartTime;
-    uint32_t startTime = pros::millis();
+    uint32_t settleStartTime = 0;
+    const uint32_t startTime = pros::millis();
+    const float startDistance = vertical_tracking_wheel.getDistanceTraveled();
 
-    int offsetDegrees = vertical_rotation.get_position();
+    leftMotors.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
+    rightMotors.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
 
     while(true) {
-        float currentDist = (vertical_rotation.get_position() - offsetDegrees) * CENTIDEG_TO_INCHES;
-        float error = targetDist - currentDist;
+        const float currentDist = vertical_tracking_wheel.getDistanceTraveled() - startDistance;
+        const float error = targetDist - currentDist;
 
-        // check to see if in settle zone
         if (fabs(error) <= TARGET_THRESHOLD) {
             if (!inSettleZone) {
                 settleStartTime = pros::millis();
                 inSettleZone = true;
             }
-            
-            // wait in the settle zone
             if (pros::millis() - settleStartTime >= TIME_BEFORE_EXIT) {
-                break; // exit loop
+                break;
             }
-        } else {
-            inSettleZone = false; // reset the timer if we leave the settle zone
+            leftMotors.move(0);
+            rightMotors.move(0);
+            pros::delay(20);
+            continue;
         }
+        inSettleZone = false;
 
         if (pros::millis() - startTime > TIMEOUT) {
             break;
         }
 
         float targetSpeed = linearPID.update(error);
-
-        if(targetSpeed > maxSpeed) targetSpeed = maxSpeed;
-        if(targetSpeed < -maxSpeed) targetSpeed = -maxSpeed;
-        if(targetSpeed < 20 && targetSpeed > 0) targetSpeed = 20;
-        if(targetSpeed > -20 && targetSpeed < 0) targetSpeed = -20;
-        
+        if(targetSpeed > speedLimit) targetSpeed = speedLimit;
+        if(targetSpeed < -speedLimit) targetSpeed = -speedLimit;
+        if(targetSpeed < minSpeed && targetSpeed > 0) targetSpeed = minSpeed;
+        if(targetSpeed > -minSpeed && targetSpeed < 0) targetSpeed = -minSpeed;
 
         leftMotors.move(targetSpeed);
         rightMotors.move(targetSpeed);
-
         pros::delay(20);
     }
     linearPID.reset();
+    leftMotors.brake();
+    rightMotors.brake();
+}
+
+inline bool readBackDistance(std::int32_t& distanceMM, float& distanceInches) {
+    if (!backDistSensor.is_installed()) return false;
+
+    distanceMM = backDistSensor.get_distance();
+    if (distanceMM <= 0 || distanceMM >= 9999) return false;
+
+    distanceInches = distanceMM * MM_TO_INCHES;
+    return std::isfinite(distanceInches);
+}
+
+inline bool seekPinStack(bool direction, float& detectedHeading, int scanSpeed = 50) {
+    const int TIMEOUT = 1000;
+    const float DISTANCE_THRESHOLD = 30.0f;
+    const int REQUIRED_DETECTIONS = 2;
+    int detections = 0;
+    const uint32_t startTime = pros::millis();
+
+    while (pros::millis() - startTime <= TIMEOUT) {
+        if(direction) {
+            rightMotors.move(-scanSpeed);
+            leftMotors.move(0);
+        } else {
+            rightMotors.move(0);
+            leftMotors.move(-scanSpeed);
+        }
+
+        std::int32_t distanceMM = 0;
+        float distanceInches = 0.0f;
+        if (readBackDistance(distanceMM, distanceInches) && distanceInches < DISTANCE_THRESHOLD) {
+            detections++;
+            if (detections >= REQUIRED_DETECTIONS) {
+                detectedHeading = chassis.getPose().theta;
+                leftMotors.move(0);
+                rightMotors.move(0);
+                return true;
+            }
+        } else {
+            detections = 0;
+        }
+        pros::delay(20);
+    }
+
     leftMotors.move(0);
     rightMotors.move(0);
+    return false;
 }
+
+// auto grabs pin-stack
+inline void autoAimPinStack(bool direction, float targetX, float targetY, float toleranceIn = 3.0f) {
+    elint.setState(ElintState::MATCHLOAD);
+    claw.setState(ClawState::GROUND);
+
+    float detectedHeading = 0.0f;
+    const bool detected = seekPinStack(direction, detectedHeading);
+
+    std::int32_t distanceMM = -1;
+    float currentDistance = -1.0f;
+    float estimatedX = targetX;
+    float estimatedY = targetY;
+    float estimateError = -1.0f;
+    bool useEstimate = false;
+
+    if (detected && readBackDistance(distanceMM, currentDistance) && currentDistance < 30.0f) {
+        const lemlib::Pose currentPose = chassis.getPose();
+        const float headingRadians = currentPose.theta * DEG_TO_RAD;
+        const float rearDistance = currentDistance + BACK_DIST_OFFSET;
+        estimatedX = currentPose.x - rearDistance * sin(headingRadians) -
+                     BACK_DIST_LEFT_OFFSET * cos(headingRadians);
+        estimatedY = currentPose.y - rearDistance * cos(headingRadians) +
+                     BACK_DIST_LEFT_OFFSET * sin(headingRadians);
+        estimateError = std::hypot(estimatedX - targetX, estimatedY - targetY);
+        useEstimate = estimateError <= toleranceIn;
+    }
+
+    const float approachX = useEstimate ? estimatedX : targetX;
+    const float approachY = useEstimate ? estimatedY : targetY;
+    printf("PIN STACK rawMM=%d distanceIn=%.3f estimate=(%.3f,%.3f) known=(%.3f,%.3f) errorIn=%.3f target=(%.3f,%.3f) source=%s\n",
+           static_cast<int>(distanceMM), currentDistance, estimatedX, estimatedY, targetX, targetY,
+           estimateError, approachX, approachY, useEstimate ? "sensor" : "known");
+
+    chassis.moveToPoint(approachX, approachY, 1500,
+                        {.forwards = false, .minSpeed = 5, .earlyExitRange = 5});
+    while(chassis.isInMotion()) {
+        std::int32_t clampDistanceMM = 0;
+        float clampDistanceInches = 0.0f;
+        if(readBackDistance(clampDistanceMM, clampDistanceInches) && clampDistanceMM <= 160) {
+            claw.setState(ClawState::CLAMP);
+            chassis.cancelMotion();
+            pros::delay(300);
+            break;
+        }
+        pros::delay(20);
+    }
+    claw.setState(ClawState::CLAMP);
+}
+
+inline void autoAimPinStack2(bool direction) {
+    elint.setState(ElintState::MATCHLOAD);
+    claw.setState(ClawState::GROUND);
+
+    float currentHeading = 0.0f;
+    if (!seekPinStack(direction, currentHeading, 50)) return;
+
+    std::int32_t distanceMM = 0;
+    float currentDistance = 0.0f;
+    if (!readBackDistance(distanceMM, currentDistance) || currentDistance >= 30.0f) {
+        printf("PIN STACK 2 invalid post-seek distance\n");
+        return;
+    }
+
+    const float clampDistance = 160.0f * MM_TO_INCHES;
+    const float reverseDistance = currentDistance > clampDistance ? currentDistance - clampDistance : 0.0f;
+    printf("PIN STACK 2 rawMM=%d distanceIn=%.3f reverseIn=%.3f\n",
+           static_cast<int>(distanceMM), currentDistance, reverseDistance);
+    if (reverseDistance > 0.0f) driveDistance(-reverseDistance, 80);
+    claw.setState(ClawState::CLAMP);
+}
+
 
 inline void driveDistance(float targetDist) {
     driveDistance(targetDist, 127);
@@ -673,21 +742,25 @@ inline void driveToDistance(float distance) {
 
 inline void autoGroundPinstack () {
     while(chassis.isInMotion()) {
-        if(backDistSensor.get_distance() < 160) {
+        if(backDistSensor.get_distance() < 120) {
             claw.setState(ClawState::CLAMP);
+            chassis.cancelMotion();
             break;
         }
     }
+    claw.setState(ClawState::CLAMP);
 }
 
 
 inline void skillsAquireAllianceMatchload() {
-    moveToPoint(-48, -60, true, true);
+    moveToPoint(-48, -58, true, true);
     turnToHeading(90, true);
-    rightResetPos();
+    //rightResetPos();
 
-    moveToPoint(-66, -60, false, true, false);
-    autoGroundPinstack();
+    moveToPoint(-62, -60, false, true, false);
+    claw.setState(ClawState::CLAMP);
+    pros::delay(200);
+    moveToPoint(-48, -60, true, false, true);
 }
 
 inline void skillsgoToAllianceGoalFar(int heightLevel) {
@@ -696,7 +769,7 @@ inline void skillsgoToAllianceGoalFar(int heightLevel) {
     moveToPoint(-28, -52, false, true, true);
     elint.setState(ElintState::SCORE);
     goalReset();
-    rightResetPos();
+    leftResetPos();
     pros::delay(350);
 }
 #endif
