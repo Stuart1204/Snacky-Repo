@@ -83,7 +83,7 @@ inline bool releasePto = false;
 
 const inline float FRONT_DIST_OFFSET = 5.5;
 const inline float LEFT_DIST_OFFSET = 2.5;
-const inline float RIGHT_DIST_OFFSET = 2.5;
+const inline float RIGHT_DIST_OFFSET = 5.55;
 const inline float BACK_DIST_OFFSET = 4.5;
 const inline float BACK_DIST_LEFT_OFFSET = 2.5;
 const inline float MM_TO_INCHES = 0.03937007874;

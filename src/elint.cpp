@@ -17,14 +17,15 @@ namespace ElintConfig {
     constexpr double INTAKE_PICKUP_ELEV = 15; //elev height when running intake PICKUP
     constexpr double MATCHLOAD_ELEV = 2.875;
     constexpr double PIN_ISO_ELEV = 4.1;
+    constexpr double PIN_PICKUP_ELEV = 0.25;
     constexpr double SCORE_VELO_THRESHOLD = 0.4; // idk random tuned number
 
-    constexpr double PIN_0_ELEV = 4.2; 
-    constexpr double PIN_1_ELEV = 10.5;
-    constexpr double PIN_2_ELEV = 16.5;
-    constexpr double PIN_3_ELEV = 22.5;
-    constexpr double PIN_4_ELEV = 28.5;
-    constexpr double PIN_5_ELEV = 34.5;
+    constexpr double PIN_0_ELEV = 4.7; 
+    constexpr double PIN_1_ELEV = 11;
+    constexpr double PIN_2_ELEV = 17.5;
+    constexpr double PIN_3_ELEV = 24;
+    constexpr double PIN_4_ELEV = 30.5;
+    constexpr double PIN_5_ELEV = 37;
     constexpr double PIN_MAX_ELEV = 40.0;
     constexpr double PIN_HEIGHTS[] = {PIN_0_ELEV, PIN_1_ELEV, PIN_2_ELEV, PIN_3_ELEV, PIN_4_ELEV, PIN_5_ELEV};
     constexpr int NUM_PIN_LEVELS = 6;

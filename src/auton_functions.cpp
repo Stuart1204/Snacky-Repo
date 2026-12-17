@@ -751,25 +751,60 @@ inline void autoGroundPinstack () {
     claw.setState(ClawState::CLAMP);
 }
 
+inline void autoPickupPinStack() {
+    float TARGET_THRESHOLD = 0.25; // inches
+    int TIMEOUT = 2000; // milliseconds
+    int speed = -30;
+    claw.setState(ClawState::GROUND);
+
+    uint32_t settleStartTime;
+    uint32_t startTime = pros::millis();
+
+    int offsetDegrees = vertical_rotation.get_position();
+
+    while(true) {
+        
+
+        if (pros::millis() - startTime > TIMEOUT) {
+            break;
+        }
+
+        if(backDistSensor.get() < 160) {
+            break;
+        }
+
+        leftMotors.move(speed);
+        rightMotors.move(speed);
+
+        pros::delay(20);
+    }
+    claw.setState(ClawState::CLAMP);
+    leftMotors.move(0);
+    rightMotors.move(0);
+}
 
 inline void skillsAquireAllianceMatchload() {
-    moveToPoint(-48, -58, true, true);
+    moveToPoint(-48, -60, true, true);
     turnToHeading(90, true);
-    //rightResetPos();
+    claw.setState(ClawState::MATCHLOAD);
+    rightResetPos();
 
-    moveToPoint(-62, -60, false, true, false);
+    moveToPoint(-59, -60, false, true, true);
+    moveDrive(-30, 300);
     claw.setState(ClawState::CLAMP);
-    pros::delay(200);
-    moveToPoint(-48, -60, true, false, true);
+    pros::delay(100);
+    moveDrive(30, 150);
+    moveDrive(-30, 150);
+    moveToPoint(-48, -60, true, false, true, 50);
 }
 
 inline void skillsgoToAllianceGoalFar(int heightLevel) {
     moveToPoint(-48, -60, true, true, true);
     elint.setLiftHeight(ElintConfig::PIN_HEIGHTS[heightLevel]);
     moveToPoint(-28, -52, false, true, true);
+    moveDrive(-40, 400);
     elint.setState(ElintState::SCORE);
     goalReset();
-    leftResetPos();
     pros::delay(350);
 }
 #endif
