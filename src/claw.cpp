@@ -2,6 +2,7 @@
 #define CLAW_CPP
 
 #include "globals.hpp"
+#include "pros/rtos.hpp"
 
 namespace ClawConfig {
     constexpr double KP = 1.5;
@@ -15,7 +16,8 @@ enum class ClawState {
     CLAMP,
     GROUND,
     INTAKEGRAB,
-    SCORE
+    SCORE,
+    ZERO
 };
 
 class Claw {
@@ -29,10 +31,17 @@ private:
     };
     double targetAngle = 0.0;
     bool positioning = false;
+    uint32_t zeroStartTime = 0;
 
 public:
     void setState(ClawState state) {
         currentState = state;
+
+        switch (currentState) {
+            case ClawState::ZERO:
+                zeroStartTime = pros::millis();
+                break;
+        }
     }
 
     ClawState getState() const {
@@ -65,6 +74,14 @@ public:
         }
     }
 
+    void runZero() {
+        clawMotor.move(-60);
+        if(pros::millis() - zeroStartTime > 500) {
+            clawMotor.set_zero_position(0);
+            setState(ClawState::MATCHLOAD);
+        }
+    }
+
     void run() {
         switch (currentState) {
             case ClawState::MATCHLOAD:
@@ -81,6 +98,9 @@ public:
                 break;
             case ClawState::SCORE:
                 setTargetAngle(-10);
+                break;
+            case ClawState::ZERO:
+                runZero();
                 break;
         }
 

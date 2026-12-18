@@ -8,7 +8,6 @@
 
 inline void skillsAuton() {
     chassis.setPose(-60.5, 0, -90);
-    clawMotor.set_zero_position(-18 * 3);
     pull.setState(true);
     wrist.setState(true);
     isAutonSkills = true;
@@ -209,4 +208,214 @@ inline void SAWP() {
     releasePto = true;
     moveDrive(-100, 500);
     // elint.setState(ElintState::SCORE);
+}
+
+// doesnt score the red-blue pinstack at the end
+inline void TAWP() {
+    chassis.setPose(-7, -61.75, 180);
+    clawMotor.set_zero_position(-18 * 3);
+    claw.setState(ClawState::CLAMP);
+    elint.setState(ElintState::MOVETO);
+    wrist.setState(true);
+    // pull.setState(true);
+    elint.setLiftHeight(ElintConfig::PIN_0_ELEV);
+    chassis.moveToPoint(-24, -48, 1000, {.forwards = false, .minSpeed = 20, .earlyExitRange = 13});
+    chassis.waitUntilDone();
+    pull.setState(false);
+    leftMotors.move(-50);
+    rightMotors.move(-50);
+    elint.setState(ElintState::SCORE);
+    pros::delay(350);
+    goalReset();
+    moveToPoint(-10, -57, true, false, true);
+    turnToHeading(75, true);
+    // chassis.swingToHeading(75, lemlib::DriveSide::LEFT, 1500, {.minSpeed = 20, .earlyExitRange = 2});
+    leftMotors.move(-80);
+    rightMotors.move(-20);
+    pros::delay(500);
+    claw.setState(ClawState::CLAMP);
+    pros::delay(300);
+    chassis.waitUntilDone();
+    claw.setState(ClawState::CLAMP);
+    elint.setState(ElintState::MOVETO);
+    elint.setLiftHeight(ElintConfig::PIN_1_ELEV);
+    chassis.turnToPoint(-3, -58, 1500, {.minSpeed = 40, .earlyExitRange = 20});
+    chassis.moveToPoint(-3, -58, 1000, {.minSpeed = 40, .earlyExitRange = 5});
+    chassis.turnToHeading(125, 1500, {.minSpeed = 30, .earlyExitRange = 20});
+    chassis.waitUntilDone();
+    moveDrive(-70, 200);
+    moveDrive(-30, 300);
+    // chassis.moveToPoint(-24, -48, 1000, {.forwards = false, .minSpeed = 20, .earlyExitRange = 13});
+    leftMotors.move(-50);
+    rightMotors.move(-50);
+    elint.setState(ElintState::SCORE);
+    pros::delay(350);
+    goalReset();
+
+    // just scored the second pin
+
+    moveToPoint(13, -54.5, true, false, false);
+    turnToHeading(-75, true);
+    leftMotors.move(-20);
+    rightMotors.move(-80);
+    pros::delay(500);
+    claw.setState(ClawState::CLAMP);
+    pros::delay(300);
+    elint.setState(ElintState::MOVETO);
+    elint.setLiftHeight(ElintConfig::PIN_1_ELEV + ElintConfig::ALLIANCE_OFFSET);
+    chassis.turnToPoint(3, -58, 1500, {.minSpeed = 40, .earlyExitRange = 20});
+    chassis.moveToPoint(3, -58, 1000, {.minSpeed = 40, .earlyExitRange = 5});
+    chassis.turnToHeading(-125, 1500, {.minSpeed = 30, .earlyExitRange = 20});
+    chassis.waitUntilDone();
+    moveDrive(-70, 300);
+    moveDrive(-30, 300);
+    // chassis.moveToPoint(-24, -48, 1000, {.forwards = false, .minSpeed = 20, .earlyExitRange = 13});
+    leftMotors.move(-50);
+    rightMotors.move(-50);
+    elint.setState(ElintState::SCORE);
+    pros::delay(350);
+    goalReset();
+
+    // just scored pinstack on neutral goal
+
+    // claw.setState(ClawState::GROUND);
+    // moveToPoint(-36, -12, true, false);
+
+    moveToPoint(0, -48, true, false, true);
+    claw.setState(ClawState::GROUND);
+    chassis.turnToPoint(-19, -26, 1500, {.forwards = false, .minSpeed = 10, .earlyExitRange = 3});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-19, -26, 1000, {.forwards = false, .minSpeed = 10, .earlyExitRange = 10});
+    chassis.waitUntilDone();
+    claw.setState(ClawState::CLAMP);
+    pros::delay(300);
+    elint.setLiftHeight(ElintConfig::PIN_1_ELEV + ElintConfig::ALLIANCE_OFFSET);
+    chassis.moveToPoint(-42, 20.5, 900, {.forwards = false, .minSpeed = 60, .earlyExitRange = 10});
+    chassis.waitUntilDone();
+    moveDrive(-20, 300);
+    elint.setState(ElintState::SCORE);
+    pros::delay(300);
+    goalReset();
+}
+
+inline void tripleAllianceGoal() {
+
+}
+
+// 
+inline void doubleWallMiddle() {
+    chassis.setPose(-7, -61.75, 180);
+    clawMotor.set_zero_position(-18 * 3);
+    claw.setState(ClawState::CLAMP);
+    elint.setState(ElintState::MOVETO);
+    wrist.setState(true);
+    // pull.setState(true);
+    elint.setLiftHeight(ElintConfig::PIN_0_ELEV);
+    chassis.moveToPoint(-24, -48, 1000, {.forwards = false, .minSpeed = 20, .earlyExitRange = 13});
+    chassis.waitUntilDone();
+    pull.setState(false);
+    leftMotors.move(-50);
+    rightMotors.move(-50);
+    elint.setState(ElintState::SCORE);
+    pros::delay(350);
+    goalReset();
+    moveToPoint(-10, -57, true, false, true);
+    turnToHeading(75, true);
+    // chassis.swingToHeading(75, lemlib::DriveSide::LEFT, 1500, {.minSpeed = 20, .earlyExitRange = 2});
+    leftMotors.move(-80);
+    rightMotors.move(-20);
+    pros::delay(500);
+    claw.setState(ClawState::CLAMP);
+    pros::delay(300);
+    chassis.waitUntilDone();
+    claw.setState(ClawState::CLAMP);
+    elint.setState(ElintState::MOVETO);
+    elint.setLiftHeight(ElintConfig::PIN_1_ELEV);
+    chassis.turnToPoint(-3, -58, 1500, {.minSpeed = 40, .earlyExitRange = 20});
+    chassis.moveToPoint(-3, -58, 1000, {.minSpeed = 40, .earlyExitRange = 5});
+    chassis.turnToHeading(125, 1500, {.minSpeed = 30, .earlyExitRange = 20});
+    chassis.waitUntilDone();
+    moveDrive(-70, 200);
+    moveDrive(-30, 300);
+    // chassis.moveToPoint(-24, -48, 1000, {.forwards = false, .minSpeed = 20, .earlyExitRange = 13});
+    leftMotors.move(-50);
+    rightMotors.move(-50);
+    elint.setState(ElintState::SCORE);
+    pros::delay(350);
+    goalReset();
+
+    // just scored the second pin
+
+    moveToPoint(12, -54.5, true, false, true);
+    turnToHeading(-75, true);
+    leftMotors.move(-20);
+    rightMotors.move(-80);
+    pros::delay(500);
+    claw.setState(ClawState::CLAMP);
+    pros::delay(300);
+    elint.setState(ElintState::MOVETO);
+    elint.setLiftHeight(ElintConfig::PIN_1_ELEV + ElintConfig::ALLIANCE_OFFSET);
+    chassis.turnToPoint(3, -58, 1500, {.minSpeed = 40, .earlyExitRange = 20});
+    chassis.moveToPoint(3, -58, 1000, {.minSpeed = 40, .earlyExitRange = 5});
+    chassis.turnToHeading(-125, 1500, {.minSpeed = 30, .earlyExitRange = 20});
+    chassis.waitUntilDone();
+    moveDrive(-70, 300);
+    moveDrive(-30, 300);
+    // chassis.moveToPoint(-24, -48, 1000, {.forwards = false, .minSpeed = 20, .earlyExitRange = 13});
+    leftMotors.move(-50);
+    rightMotors.move(-50);
+    elint.setState(ElintState::SCORE);
+    pros::delay(350);
+    goalReset();
+
+    // just scored pinstack on neutral goal
+
+    // claw.setState(ClawState::GROUND);
+    // moveToPoint(-36, -12, true, false);
+
+    moveToPoint(0, -48, true, false, true);
+    claw.setState(ClawState::GROUND);
+    chassis.turnToPoint(0, -24, 1500, {.forwards = false, .minSpeed = 10, .earlyExitRange = 3});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(0, -30, 1000, {.forwards = false, .minSpeed = 10, .earlyExitRange = 10});
+    autoPickupPinStack();
+    pros::delay(300);
+    elint.setLiftHeight(17.5);
+    moveDrive(-60, 750);
+    elint.setState(ElintState::SCORE);
+}
+
+inline void runSelectedAuton() {
+    if(autonSelectionEnum == Selection::SKILLS) {
+        skillsAuton();
+        allianceColour = AllianceColour::RED;
+    }
+    if(startingSide == Selection::LEFT) {
+        if(autonSelectionEnum == Selection::TEAMWORK_AWP) {
+            TAWP();
+        }
+        if(autonSelectionEnum == Selection::ELIMS) {
+
+        }
+        if(autonSelectionEnum == Selection::QUALS) {
+
+        }
+        if(autonSelectionEnum == Selection::NOTHING) {
+
+        }
+    }
+    if(startingSide == Selection::RIGHT) {
+        if(autonSelectionEnum == Selection::TEAMWORK_AWP) {
+            TAWP();
+        }
+        if(autonSelectionEnum == Selection::ELIMS) {
+            tripleAllianceGoal();
+        }
+        if(autonSelectionEnum == Selection::QUALS) {
+            doubleWallMiddle();
+        }
+        if(autonSelectionEnum == Selection::NOTHING) {
+            
+        } 
+    }
 }

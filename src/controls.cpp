@@ -85,10 +85,10 @@ inline void elintControls()
         elint.setState(ElintState::SCORE);
     }
 
-    if (controller.get_digital(Buttons::RIGHT)) {
+    if (controller.get_digital(Buttons::RIGHT) && !elintPto.getState()) {
         elint.setState(ElintState::MANUAL);
         elint.setManualSpeed(-127);
-    } else if (controller.get_digital(Buttons::Y)) {
+    } else if (controller.get_digital(Buttons::Y) && !elintPto.getState()) {
         elint.setState(ElintState::MANUAL);
         elint.setManualSpeed(127);
     } else {
@@ -108,6 +108,11 @@ inline void elintControls()
             }
         } else {
             claw.setState(ClawState::CLAMP);
+        }
+    }
+    if(controller.get_digital_new_press(Buttons::X)) {
+        if(claw.getState() == ClawState::MATCHLOAD) {
+            claw.setState(ClawState::GROUND);
         }
     }
     if(controller.get_digital_new_press(Buttons::X)) {
@@ -285,7 +290,7 @@ inline void autonSelection() {
 
         button TAWPButton(0, 15, 120, 180, pros::Color::sky_blue, "TAWP");
         button ElimsButton(120, 15, 240, 180, pros::Color::sky_blue, "Elims");
-        button CornerButton(240, 15, 360, 180, pros::Color::sky_blue, "Corner");
+        button CornerButton(240, 15, 360, 180, pros::Color::sky_blue, "wauls");
         button NothingButton(360, 15, 480, 180, pros::Color::sky_blue, "nottin");
 
         if(allianceColour == AllianceColour::RED) {
@@ -307,7 +312,7 @@ inline void autonSelection() {
 
         while(true) {
             if(TAWPButton.isPressed()) {
-                autonSelectionEnum = Selection::TAWP;
+                autonSelectionEnum = Selection::TEAMWORK_AWP;
                 break;
             }
             if(ElimsButton.isPressed()) {
@@ -315,7 +320,7 @@ inline void autonSelection() {
                 break;
             }
             if(CornerButton.isPressed()) {
-                autonSelectionEnum = Selection::CORNER;
+                autonSelectionEnum = Selection::QUALS;
                 break;
             }
             if(NothingButton.isPressed()) {
@@ -328,28 +333,28 @@ inline void autonSelection() {
 
         if(allianceColour == AllianceColour::RED) {
             if(startingSide == Selection::LEFT) {
-                if(autonSelectionEnum == Selection::TAWP) {
+                if(autonSelectionEnum == Selection::TEAMWORK_AWP) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Left, TAWP");
                 }
                 if(autonSelectionEnum == Selection::ELIMS) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Left, Elims");
                 }
-                if(autonSelectionEnum == Selection::CORNER) {
-                    button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Left, corner");
+                if(autonSelectionEnum == Selection::QUALS) {
+                    button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Left, wauls");
                 }
                 if(autonSelectionEnum == Selection::NOTHING) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "nottin");
                 }
             }
             if(startingSide == Selection::RIGHT) {
-                if(autonSelectionEnum == Selection::TAWP) {
+                if(autonSelectionEnum == Selection::TEAMWORK_AWP) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Right, TAWP");
                 }
                 if(autonSelectionEnum == Selection::ELIMS) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Right, ELIMS");
                 }
-                if(autonSelectionEnum == Selection::CORNER) {
-                    button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Right, corner");
+                if(autonSelectionEnum == Selection::QUALS) {
+                    button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Right, wauls");
                 }
                 if(autonSelectionEnum == Selection::NOTHING) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "nothing");
@@ -358,28 +363,28 @@ inline void autonSelection() {
         }
         if(allianceColour == AllianceColour::BLUE) {
             if(startingSide == Selection::LEFT) {
-                if(autonSelectionEnum == Selection::TAWP) {
+                if(autonSelectionEnum == Selection::TEAMWORK_AWP) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, Left, TAWP");
                 }
                 if(autonSelectionEnum == Selection::ELIMS) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, Left, ELIMS");
                 }
-                if(autonSelectionEnum == Selection::CORNER) {
-                    button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, left, corner");
+                if(autonSelectionEnum == Selection::QUALS) {
+                    button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, left, wauls");
                 }
                 if(autonSelectionEnum == Selection::NOTHING) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "nothing");
                 }
             }
             if(startingSide == Selection::RIGHT) {
-                if(autonSelectionEnum == Selection::TAWP) {
+                if(autonSelectionEnum == Selection::TEAMWORK_AWP) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, Right, TAWP");
                 }
                 if(autonSelectionEnum == Selection::ELIMS) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, Right, ELIMS");
                 }
-                if(autonSelectionEnum == Selection::CORNER) {
-                    button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, Right, corner");
+                if(autonSelectionEnum == Selection::QUALS) {
+                    button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, Right, wauls");
                 }
                 if(autonSelectionEnum == Selection::NOTHING) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "nothing");

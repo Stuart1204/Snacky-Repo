@@ -42,7 +42,7 @@ namespace ElintConfig {
     constexpr uint32_t WRIST_EXTEND_TIME_MS = 300;
     constexpr uint32_t WRIST_RETRACT_TIME_MS = 300;
     constexpr uint32_t CLAW_ACTIVATE_DELAY_MS = 300;
-    constexpr uint32_t INTAKE_STOW_WRIST_DELAY_MS = 200;
+    constexpr uint32_t INTAKE_STOW_WRIST_DELAY_MS = 350;
     constexpr uint32_t PTO_SWITCH_DELAY_MS = 100;
     constexpr uint32_t CLAMP_LIFT_DELAY = 200;
     constexpr int SCORE_RESET_TRAVEL_CENTIDEG = 2500;
@@ -80,6 +80,7 @@ private:
     bool stateComplete = false;
     bool switchingPto = false;
     bool elevatorMoving = false;
+    bool exitIntakeStow = false;
 
     double liftTarget = 0.0;
     int manualSpeed = 0;
@@ -224,8 +225,17 @@ private:
             case 1:
                 if (pros::millis() - wristLastChangeTime >=
                     ElintConfig::INTAKE_STOW_WRIST_DELAY_MS) {
+                    wristLastChangeTime = pros::millis();
+                    phase = 2;
+                }
+                break;
+            case 2:
+                maxSpeed = 60;
+                liftTarget = 1;
+                if (pros::millis() - wristLastChangeTime >=
+                    400) {
                     stateComplete = true;
-                    setState(ElintState::INTAKE);
+                    exitIntakeStow = true;
                 }
                 break;
         }
@@ -365,10 +375,12 @@ public:
 
 
     void setState(ElintState state) {
-        if (state == ElintState::INTAKE && wrist.getState() &&
+
+        if (state == ElintState::INTAKE && !exitIntakeStow && 
             (currentState != ElintState::INTAKESTOW || !stateComplete)) {
             state = ElintState::INTAKESTOW;
         }
+
         if (state == currentState) return;
 
         if (currentState == ElintState::SCORE) {
@@ -428,6 +440,11 @@ public:
             case ElintState::MATCHLOAD:
                 clampSettledTime = 0;
                 break;
+            case ElintState::MANUAL:
+                wrist.setState(true);
+
+                
+
         }
     }
 

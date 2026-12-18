@@ -107,9 +107,9 @@ enum Selection {
     RIGHT = 4,
     SOLO_AWP = 5,
     NOTHING = 6,
-    TAWP = 7,
+    TEAMWORK_AWP = 7,
     ELIMS = 8,
-    CORNER = 9
+    QUALS = 9
 };
 
 // -- Namespace Configurations -- //

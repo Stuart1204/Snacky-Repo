@@ -28,7 +28,6 @@ void initialize()
 	autonSelectionEnum = Selection::ELIMS;
 	// autonSelection();
 	// clampSelection();
-	claw.resetEncoders();
 	elevatorRotation.reset_position();
 	clawMotor.set_encoder_units(pros::E_MOTOR_ENCODER_DEGREES);
 }
@@ -43,14 +42,10 @@ void competition_initialize() {}
 
 void autonomous()
 {
-	//SAWP();
-	//clawMotor.set_zero_position(-18 * 3);
-	// chassis.setPose(0,0,0);
-	// claw.setState(ClawState::MATCHLOAD);
-	// chassis.moveToPoint(0, -10, 1000, {.maxSpeed = 20});
-	 skillsAuton();
-	// claw.setState(ClawState::MATCHLOAD);
-	//autoGroundPinstack();
+	clawMotor.set_zero_position(-18 * 3);
+	skillsAuton();
+	//SAWP():
+	runSelectedAuton();
 	isAutonomous = true;
 }
 
