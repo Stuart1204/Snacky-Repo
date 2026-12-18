@@ -78,9 +78,9 @@ private:
     bool usingIntake = false;
     int phase = 0;
     bool stateComplete = false;
+    bool intakeStowComplete = false;
     bool switchingPto = false;
     bool elevatorMoving = false;
-    bool exitIntakeStow = false;
 
     double liftTarget = 0.0;
     int manualSpeed = 0;
@@ -232,10 +232,9 @@ private:
             case 2:
                 maxSpeed = 60;
                 liftTarget = 1;
-                if (pros::millis() - wristLastChangeTime >=
-                    400) {
+                if (pros::millis() - wristLastChangeTime >= 300) {
                     stateComplete = true;
-                    exitIntakeStow = true;
+                    intakeStowComplete = true;
                 }
                 break;
         }
@@ -375,9 +374,8 @@ public:
 
 
     void setState(ElintState state) {
-
-        if (state == ElintState::INTAKE && !exitIntakeStow && 
-            (currentState != ElintState::INTAKESTOW || !stateComplete)) {
+        if (state == ElintState::INTAKE && currentState != ElintState::INTAKE &&
+            !intakeStowComplete) {
             state = ElintState::INTAKESTOW;
         }
 
@@ -396,8 +394,19 @@ public:
             return;
         }
 
-        if(currentState == ElintState::INTAKESTOW && state != ElintState::INTAKE) {
+        if(currentState == ElintState::INTAKESTOW && state != ElintState::INTAKE &&
+           !(state == ElintState::IDLE && stateComplete)) {
             return;
+        }
+
+        const bool preservesIntakeStow =
+            state == ElintState::INTAKESTOW ||
+            state == ElintState::INTAKE ||
+            state == ElintState::SORTINTAKE ||
+            state == ElintState::OUTTAKE ||
+            state == ElintState::IDLE;
+        if (!preservesIntakeStow) {
+            intakeStowComplete = false;
         }
 
         currentState = state;

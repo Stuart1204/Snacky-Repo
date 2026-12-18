@@ -71,7 +71,9 @@ inline void intakeControls() {
         elint.setState(ElintState::OUTTAKE);
     } else if (controller.get_digital(Buttons::L1) && elint.getState() != ElintState::INTAKEPICKUP) {
         elint.setState(ElintState::INTAKE);
-    } else if (state == ElintState::INTAKE || state == ElintState::OUTTAKE || state == ElintState::SORTINTAKE) {
+    } else if (state == ElintState::INTAKE || state == ElintState::OUTTAKE ||
+               state == ElintState::SORTINTAKE ||
+               (state == ElintState::INTAKESTOW && elint.isStateComplete())) {
         elint.setState(ElintState::IDLE);
     }
 }
