@@ -30,12 +30,13 @@ void initialize()
 	// clampSelection();
 	elevatorRotation.reset_position();
 	clawMotor.set_encoder_units(pros::E_MOTOR_ENCODER_DEGREES);
+	wrist.setState(true);
 }
 
 void disabled() {
-	if(releasePto) {
-		elintPto.setState(true);
-	}
+	// if(releasePto) {
+	// 	elintPto.setState(true);
+	// }
 }
 
 void competition_initialize() {}
@@ -44,8 +45,10 @@ void autonomous()
 {
 	clawMotor.set_zero_position(-18 * 3);
 	skillsAuton();
-	//SAWP():
-	runSelectedAuton();
+	//SAWP()
+	// TAWP();
+	// doubleWallMiddle();
+	// runSelectedAuton();
 	isAutonomous = true;
 }
 

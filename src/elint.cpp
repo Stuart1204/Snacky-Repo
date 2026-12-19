@@ -13,19 +13,19 @@
 
 namespace ElintConfig {
     constexpr double CENTIDEG_TO_INCHES = 3100.0;
-    constexpr double INTAKE_ELEV = 8.5; //elev height when running intake stow
-    constexpr double INTAKE_PICKUP_ELEV = 15; //elev height when running intake PICKUP
-    constexpr double MATCHLOAD_ELEV = 2.875;
+    constexpr double INTAKE_ELEV = 10.3; //elev height when running intake stow
+    constexpr double INTAKE_PICKUP_ELEV = 15.8; //elev height when running intake PICKUP
+    constexpr double MATCHLOAD_ELEV = 3.9; // was 2.875
     constexpr double PIN_ISO_ELEV = 4.1;
-    constexpr double PIN_PICKUP_ELEV = 0.25;
+    constexpr double PIN_PICKUP_ELEV = 0;
     constexpr double SCORE_VELO_THRESHOLD = 0.4; // idk random tuned number
 
-    constexpr double PIN_0_ELEV = 4.7; 
-    constexpr double PIN_1_ELEV = 11;
-    constexpr double PIN_2_ELEV = 17.5;
-    constexpr double PIN_3_ELEV = 24;
-    constexpr double PIN_4_ELEV = 30.5;
-    constexpr double PIN_5_ELEV = 37;
+    constexpr double PIN_0_ELEV = 5.5; 
+    constexpr double PIN_1_ELEV = 11.8;
+    constexpr double PIN_2_ELEV = 18.3;
+    constexpr double PIN_3_ELEV = 24.8;
+    constexpr double PIN_4_ELEV = 31.3;
+    constexpr double PIN_5_ELEV = 37.8;
     constexpr double PIN_MAX_ELEV = 40.0;
     constexpr double PIN_HEIGHTS[] = {PIN_0_ELEV, PIN_1_ELEV, PIN_2_ELEV, PIN_3_ELEV, PIN_4_ELEV, PIN_5_ELEV};
     constexpr int NUM_PIN_LEVELS = 6;
@@ -37,7 +37,6 @@ namespace ElintConfig {
     constexpr double ELEV_KP = 30.0;
     constexpr double ELEV_KI = 0.0;
     constexpr double ELEV_KD = 3.0;
-    constexpr double ELEV_SETTLE_IN = 1.0;
 
     constexpr uint32_t WRIST_EXTEND_TIME_MS = 300;
     constexpr uint32_t WRIST_RETRACT_TIME_MS = 300;
@@ -81,6 +80,7 @@ private:
     bool intakeStowComplete = false;
     bool switchingPto = false;
     bool elevatorMoving = false;
+    double ELEV_SETTLE_IN = .5;
 
     double liftTarget = 0.0;
     int manualSpeed = 0;
@@ -171,7 +171,7 @@ private:
     }
 
     bool isLiftSettled() {
-        return std::fabs(getPosition() - liftTarget) < ElintConfig::ELEV_SETTLE_IN;
+        return std::fabs(getPosition() - liftTarget) < ELEV_SETTLE_IN;
     }
 
     bool isSettled() {
@@ -230,7 +230,7 @@ private:
                 }
                 break;
             case 2:
-                maxSpeed = 60;
+                maxSpeed = 30;
                 liftTarget = 1;
                 if (pros::millis() - wristLastChangeTime >= 300) {
                     stateComplete = true;
@@ -423,6 +423,12 @@ public:
         if(previouslyUsingIntake != usingIntake) {
             switchingPto = true;
             ptoStartTime = pros::millis();
+        }
+
+        if(currentState == ElintState::MATCHLOAD) {
+            ELEV_SETTLE_IN = 0.1;
+        } else {
+            ELEV_SETTLE_IN = 0.5;
         }
 
         switch (currentState) {

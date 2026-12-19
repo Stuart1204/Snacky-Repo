@@ -69,8 +69,9 @@ inline void intakeControls() {
         elint.setState(ElintState::SORTINTAKE);
     } else if (controller.get_digital(Buttons::L2)) {
         elint.setState(ElintState::OUTTAKE);
-    } else if (controller.get_digital(Buttons::L1) && elint.getState() != ElintState::INTAKEPICKUP) {
+    } else if (controller.get_digital(Buttons::L1) && elint.getState() != ElintState::INTAKEPICKUP && elint.getPosition() < 20) {
         elint.setState(ElintState::INTAKE);
+
     } else if (state == ElintState::INTAKE || state == ElintState::OUTTAKE ||
                state == ElintState::SORTINTAKE ||
                (state == ElintState::INTAKESTOW && elint.isStateComplete())) {
@@ -132,10 +133,10 @@ inline void activatePistons()
     }
     if (controller.get_digital_new_press(Buttons::DOWN))
     {
-        wrist.toggle();
+        claw.setState(ClawState::ZERO);
     }
     if(controller.get_digital_new_press(Buttons::LEFT)) {
-        claw.setState(ClawState::INTAKEGRAB);
+        wrist.toggle();
     }
 }
 

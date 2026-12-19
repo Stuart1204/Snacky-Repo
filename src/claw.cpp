@@ -75,8 +75,8 @@ public:
     }
 
     void runZero() {
-        clawMotor.move(-60);
-        if(pros::millis() - zeroStartTime > 500) {
+        setTargetAngle(-60);
+        if(pros::millis() - zeroStartTime > 350) {
             clawMotor.set_zero_position(0);
             setState(ClawState::MATCHLOAD);
         }
@@ -94,7 +94,7 @@ public:
                 setTargetAngle(70);
                 break;
             case ClawState::INTAKEGRAB:
-                setTargetAngle(37);
+                setTargetAngle(35);
                 break;
             case ClawState::SCORE:
                 setTargetAngle(-10);

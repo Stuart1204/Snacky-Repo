@@ -787,10 +787,10 @@ inline void skillsAquireAllianceMatchload() {
     moveToPoint(-48, -60, true, true);
     turnToHeading(90, true);
     claw.setState(ClawState::MATCHLOAD);
-    rightResetPos();
+    // rightResetPos();
 
     moveToPoint(-59, -60, false, true, true);
-    moveDrive(-30, 300);
+    moveDrive(-45, 350);
     claw.setState(ClawState::CLAMP);
     pros::delay(100);
     moveDrive(30, 150);
@@ -799,7 +799,7 @@ inline void skillsAquireAllianceMatchload() {
 }
 
 inline void skillsgoToAllianceGoalFar(int heightLevel) {
-    moveToPoint(-48, -60, true, true, true);
+    moveToPoint(-48, -60, true, false, true, 60);
     elint.setLiftHeight(ElintConfig::PIN_HEIGHTS[heightLevel]);
     moveToPoint(-28, -52, false, true, true);
     moveDrive(-40, 400);
