@@ -44,10 +44,11 @@ void competition_initialize() {}
 void autonomous()
 {
 	clawMotor.set_zero_position(-18 * 3);
-	skillsAuton();
+	// skillsAuton();
 	//SAWP()
 	// TAWP();
 	// doubleWallMiddle();
+	elimsDoubleWall();
 	// runSelectedAuton();
 	isAutonomous = true;
 }

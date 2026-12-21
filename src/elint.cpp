@@ -15,7 +15,7 @@ namespace ElintConfig {
     constexpr double CENTIDEG_TO_INCHES = 3100.0;
     constexpr double INTAKE_ELEV = 10.3; //elev height when running intake stow
     constexpr double INTAKE_PICKUP_ELEV = 15.8; //elev height when running intake PICKUP
-    constexpr double MATCHLOAD_ELEV = 3.9; // was 2.875
+    constexpr double MATCHLOAD_ELEV = 3.65; // was 2.875
     constexpr double PIN_ISO_ELEV = 4.1;
     constexpr double PIN_PICKUP_ELEV = 0;
     constexpr double SCORE_VELO_THRESHOLD = 0.4; // idk random tuned number
@@ -34,7 +34,7 @@ namespace ElintConfig {
     constexpr double GROUND_PICKUP_ELEV = 5.0;
     constexpr double GROUND_CLAMP_ELEV = -4.5;
 
-    constexpr double ELEV_KP = 30.0;
+    constexpr double ELEV_KP = 35.0;
     constexpr double ELEV_KI = 0.0;
     constexpr double ELEV_KD = 3.0;
 
@@ -144,13 +144,13 @@ private:
                 rightElint.move(127);
                 leftElint.move(127);
                 middleRoller.move(127);
-                if (pros::millis() - intakeSortTimer > 400) {
+                if (pros::millis() - intakeSortTimer > 500) {
                     phase = 2;
                 }
                 break;
             case 2:
                 rightElint.move(127);
-                leftElint.move(-127);
+                leftElint.move(127);
                 middleRoller.move(127);
                 break;
         }
