@@ -468,7 +468,7 @@ inline void elimsDoubleWall() {
 inline void runSelectedAuton() {
     if(autonSelectionEnum == Selection::SKILLS) {
         skillsAuton();
-        allianceColour = AllianceColour::RED;
+        allianceColour = Object::RED;
     }
     if(startingSide == Selection::LEFT) {
         if(autonSelectionEnum == Selection::TEAMWORK_AWP) {

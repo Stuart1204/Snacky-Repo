@@ -2,6 +2,7 @@
 #define controls_cpp
 
 #include "globals.hpp"
+#include "other_functions.cpp"
 #include "localization.hpp"
 #include "elint.cpp"
 #include "piston.cpp"
@@ -174,13 +175,19 @@ inline void displayData()
 
     // pros::screen::print(TEXT_MEDIUM_CENTER, 0, "STATE");
     // pros::screen::print(TEXT_MEDIUM_CENTER, 1, "pos %.2i", sortDist.get_distance());
-    pros::screen::print(TEXT_MEDIUM_CENTER, 2, "height: %.2f in", elint.getPosition());
+    pros::screen::print(TEXT_MEDIUM_CENTER, 2, "obj: %.2i", getObject());
+    pros::screen::print(TEXT_MEDIUM_CENTER, 3, "sat: %.2i", colourSort.get_proximity());
+    pros::screen::print(TEXT_MEDIUM_CENTER, 4, "sat: %.2f", colourSort.get_saturation());
     // pros::screen::print(TEXT_MEDIUM_CENTER, 3, "Theta: %.2f deg", controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X));
     // pros::screen::print(TEXT_MEDIUM_CENTER, 3, "pos %.2f", elevatorRotation.get_velocity() / 3);
-
-    pros::screen::print(TEXT_MEDIUM_CENTER, 5, "X: %.2f in", pose.x);
-    pros::screen::print(TEXT_MEDIUM_CENTER, 6, "Y: %.2f in", pose.y);
-    pros::screen::print(TEXT_MEDIUM_CENTER, 7, "Theta: %.2f deg", pose.theta);
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 5, "red: %.2f in", colourSort.get_rgb().red / colourSort.get_proximity());
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 6, "green: %.2f in", colourSort.get_rgb().green / colourSort.get_proximity());
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 7, "blue: %.2f deg", colourSort.get_rgb().blue / colourSort.get_proximity());
+    pros::screen::print(TEXT_MEDIUM_CENTER, 5, "bright: %.2f ", colourSort.get_brightness() * 10000);
+    pros::screen::print(TEXT_MEDIUM_CENTER, 6, "div bright: %.2f ", (colourSort.get_brightness() / colourSort.get_proximity()) * 10000);
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 5, "X: %.2f in", pose.x);
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 6, "Y: %.2f in", pose.y);
+    // pros::screen::print(TEXT_MEDIUM_CENTER, 7, "Theta: %.2f deg", pose.theta);
 }
 
 class button
@@ -258,11 +265,11 @@ inline void autonSelection() {
         button blueAllianceButton(250, 15, 455, 220, pros::Color::light_blue, "Blue");
         while(true) {
             if(redAllianceButton.isPressed()) {
-                allianceColour = AllianceColour::RED;
+                allianceColour = Object::RED;
                 break;
             }
             if(blueAllianceButton.isPressed()) {
-                allianceColour = AllianceColour::BLUE;
+                allianceColour = Object::BLUE;
                 break;
             }
             pros::delay(20);
@@ -271,10 +278,10 @@ inline void autonSelection() {
 
         button leftSideButton(20, 15, 225, 180, pros::Color::sky_blue, "Left");
         button rightSideButton(250, 15, 455, 180, pros::Color::sky_blue, "Right");
-        if(allianceColour == AllianceColour::RED) {
+        if(allianceColour == Object::RED) {
             pros::screen::print(pros::E_TEXT_MEDIUM, 10, "Selected: Red");
         }
-        if(allianceColour == AllianceColour::BLUE) {
+        if(allianceColour == Object::BLUE) {
             pros::screen::print(pros::E_TEXT_MEDIUM, 10, "Selected: Blue");
         }
 
@@ -296,7 +303,7 @@ inline void autonSelection() {
         button CornerButton(240, 15, 360, 180, pros::Color::sky_blue, "wauls");
         button NothingButton(360, 15, 480, 180, pros::Color::sky_blue, "nottin");
 
-        if(allianceColour == AllianceColour::RED) {
+        if(allianceColour == Object::RED) {
             if(startingSide == Selection::LEFT) {
                 pros::screen::print(pros::E_TEXT_MEDIUM, 10, "Selected: Red, Left");
             }
@@ -304,7 +311,7 @@ inline void autonSelection() {
                 pros::screen::print(pros::E_TEXT_MEDIUM, 10, "Selected: Red, Right");
             }
         }
-        if(allianceColour == AllianceColour::BLUE) {
+        if(allianceColour == Object::BLUE) {
             if(startingSide == Selection::LEFT) {
                 pros::screen::print(pros::E_TEXT_MEDIUM, 10, "Selected: Blue, Left");
             }
@@ -334,7 +341,7 @@ inline void autonSelection() {
         }
         clearScreen();
 
-        if(allianceColour == AllianceColour::RED) {
+        if(allianceColour == Object::RED) {
             if(startingSide == Selection::LEFT) {
                 if(autonSelectionEnum == Selection::TEAMWORK_AWP) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Red, Left, TAWP");
@@ -364,7 +371,7 @@ inline void autonSelection() {
                 }
             }
         }
-        if(allianceColour == AllianceColour::BLUE) {
+        if(allianceColour == Object::BLUE) {
             if(startingSide == Selection::LEFT) {
                 if(autonSelectionEnum == Selection::TEAMWORK_AWP) {
                     button currentSelection(20, 15, 455, 180, pros::Color::fuchsia, "Blue, Left, TAWP");

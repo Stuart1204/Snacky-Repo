@@ -7,13 +7,19 @@
 #include "pros/motors.h"
 #include "controls.cpp"
 #include "pros/rtos.hpp"
-#include "pin_colour.hpp"
 #include <algorithm>
 
 void initialize()
 {
 	chassis.calibrate();
 	elint.resetEncoders();
+	colourSort.set_led_pwm(100);
+	// colourSort.set_integration_time(20);
+
+	aiVision.reset();
+	aiVision.enable_detection_types(pros::AivisionModeType::objects);
+
+
 	// Runs the claw, elint, and turntable position controller.
 	pros::Task elintTask([]
 							{
@@ -23,7 +29,7 @@ void initialize()
 			pros::delay(40);
 		} });
 
-	allianceColour = AllianceColour::RED;
+	allianceColour = Object::RED;
 	startingSide = Selection::LEFT;
 	autonSelectionEnum = Selection::ELIMS;
 	// autonSelection();

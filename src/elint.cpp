@@ -5,6 +5,7 @@
 #include "piston.cpp"
 #include "claw.cpp"
 #include "pros/rtos.hpp"
+#include "other_functions.cpp"
 
 #include <algorithm>
 #include <cmath>
@@ -34,7 +35,7 @@ namespace ElintConfig {
     constexpr double GROUND_PICKUP_ELEV = 5.0;
     constexpr double GROUND_CLAMP_ELEV = -4.5;
 
-    constexpr double ELEV_KP = 35.0;
+    constexpr double ELEV_KP = 40.0;
     constexpr double ELEV_KI = 0.0;
     constexpr double ELEV_KD = 3.0;
 
@@ -128,8 +129,62 @@ private:
         }
     }
 
+    uint32_t colourSortTimer = 0;
+
+    void runIntake() {
+        if(!enableSort) {
+            rightElint.move(127); 
+            leftElint.move(-127);
+            middleRoller.move(127);
+        } else {
+            switch (phase) {
+                case 0:
+                    rightElint.move(127);
+                    leftElint.move(-127);
+                    middleRoller.move(15);
+
+                    if(getObject() != Object::NONE) {
+                        int object = getObject();
+                        if(object == Object::YELLOW && yellowSort) {
+                            phase = 10;
+                            colourSortTimer = pros::millis();
+                        } else if(object == Object::RED || object == Object::BLUE) {
+                            phase = 1;
+                            colourSortTimer = pros::millis();
+                        }
+                    }
+                    break;
+                case 1:
+                    rightElint.move(127);
+                    leftElint.move(127);
+                    middleRoller.move(-127);
+                    if(pros::millis() - colourSortTimer > 400) {
+                        phase = 2;
+                        colourSortTimer = pros::millis();
+                    }
+                    break;
+                case 2:
+                    rightElint.move(127);
+                    leftElint.move(127);
+                    middleRoller.move(127);
+                    if(pros::millis() - colourSortTimer > 800) {
+                        phase = 0;
+                    }
+                    break;
+                case 10:
+                    rightElint.move(127);
+                    leftElint.move(-127);
+                    middleRoller.move(127);
+                    if(pros::millis() - colourSortTimer > 800) {
+                        phase = 0;
+                    }
+                    break;
+            }
+        }
+    }
+
     uint32_t intakeSortTimer = 0;
-    void runIntakeSort() {
+     void runIntakeSort() {
         switch (phase) {
             case 0:
                 rightElint.move(127);
@@ -230,7 +285,7 @@ private:
                 }
                 break;
             case 2:
-                maxSpeed = 30;
+                maxSpeed = 36;
                 liftTarget = 1;
                 if (pros::millis() - wristLastChangeTime >= 300) {
                     stateComplete = true;
@@ -480,7 +535,7 @@ public:
             case ElintState::INTAKE:
                 rightElint.move(127); // belt moves forwards
                 leftElint.move(-127); // first roller forwards
-                middleRoller.move(127); // middle roller forwards
+                middleRoller.move(127); // middle roller forwards 
                 break;
             case ElintState::SORTINTAKE:
                 runIntakeSort();

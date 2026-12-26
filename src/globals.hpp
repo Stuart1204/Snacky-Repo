@@ -39,9 +39,10 @@
 #define rightDistPort 7 
 #define frontDistPort 16610
 #define backDistPort 3
-#define sortDistPort 13
+#define sortDistPort 11
 #define clawDistancePort 16610
 #define wireExpanderPort 4
+#define colourSortPort 13
 
 
 #define verticalEncoderPort -14
@@ -77,6 +78,8 @@ inline bool matchloadJitter = false;
 inline bool resetTime = false;
 inline bool fastMatchload = false;
 inline bool releasePto = false;
+inline bool enableSort = true;
+inline bool yellowSort = true; 
 
 // global constants
 
@@ -92,11 +95,13 @@ const inline float DEG_TO_RAD = (M_PI / 180.0);
 
 inline pros::Task* skillsTask = nullptr;
 
-// aliance colour
-enum AllianceColour {
+enum Object {
+    NONE = 0,
     RED = 1,
     BLUE = 2,
-    YELLOW = 3
+    YELLOW = 3,
+    DARK = 4,
+    CLEAR = 5
 };
 
 // auton selector enum
@@ -155,7 +160,7 @@ inline pros::Motor clawMotor(clawPort, pros::v5::MotorGears::rpm_200);
 inline pros::Motor middleRoller(middleRollerPort, pros::v5::MotorGears::rpm_200);
 
 // pneumatics
-inline pros::adi::DigitalOut pullPiston(pullPistonPort, LOW);
+inline pros::adi::DigitalOut pullPiston(pullPistonPort, HIGH);
 inline pros::adi::DigitalOut wristPiston({wireExpanderPort, wristPistonPort}, LOW);
 inline pros::adi::DigitalOut elintPtoOutput(elintPtoPort, LOW);
 
@@ -163,7 +168,7 @@ inline pros::adi::DigitalOut elintPtoOutput(elintPtoPort, LOW);
 
 // Inertial Sensor on port
 inline pros::Imu inertial_sensor(imuPort);
-inline pros::AIVision ai_vision(8);
+inline pros::AIVision aiVision(8);
 inline pros::Distance matchloadSensor(matchloadDistPort);
 inline pros::Distance leftDistSensor(leftDistPort);
 inline pros::Distance rightDistSensor(rightDistPort);
@@ -172,6 +177,7 @@ inline pros::Distance backDistSensor(backDistPort);
 inline pros::Distance sortDist(sortDistPort);
 inline pros::Rotation elevatorRotation(elevatorRotationPort); 
 inline pros::Distance clawDistanceSensor(clawDistancePort);
+inline pros::Optical colourSort(colourSortPort);
 
 inline pros::Rotation vertical_rotation(verticalEncoderPort); 
 inline lemlib::TrackingWheel vertical_tracking_wheel(&vertical_rotation, 2.05, 0);
