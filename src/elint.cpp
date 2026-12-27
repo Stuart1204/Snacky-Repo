@@ -190,23 +190,29 @@ private:
                 rightElint.move(127);
                 leftElint.move(-127);
                 middleRoller.move(-127);
-                if (sortDist.get_distance() < 70) {
+                if (colourSort.get_proximity() > 100) {
                     phase = 1;
                     intakeSortTimer = pros::millis();
                 }
                 break;
             case 1:
                 rightElint.move(127);
-                leftElint.move(127);
-                middleRoller.move(127);
-                if (pros::millis() - intakeSortTimer > 500) {
+                leftElint.move(-127);
+                middleRoller.move(-127); 
+                if (pros::millis() - intakeSortTimer > 200) {
                     phase = 2;
+                    intakeSortTimer = pros::millis();
                 }
                 break;
             case 2:
                 rightElint.move(127);
                 leftElint.move(127);
                 middleRoller.move(127);
+
+                if (pros::millis() - intakeSortTimer > 900) {
+                    phase = 0;
+                    intakeSortTimer = pros::millis();
+                }
                 break;
         }
     }
