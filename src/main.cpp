@@ -54,8 +54,9 @@ void autonomous()
 	//SAWP()
 	// TAWP();
 	// doubleWallMiddle();
-	elimsDoubleWall();
+	// elimsDoubleWall();
 	// runSelectedAuton();
+	skillsAuton();
 	isAutonomous = true;
 }
 

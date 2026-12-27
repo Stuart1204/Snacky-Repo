@@ -9,6 +9,7 @@
 #include "lemlib/pose.hpp"
 #include "piston.cpp"
 #include "pros/rtos.hpp"
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -88,7 +89,7 @@ inline void driveDistance(float targetDist, int maxSpeed) {
     const int TIMEOUT = 2500;
     const int speedLimit = std::abs(maxSpeed);
     const int minSpeed = speedLimit < 10 ? speedLimit : 10;
-    lemlib::PID linearPID{5.6, 0, 29, 0};
+    lemlib::PID linearPID{20, 0, 29, 0};
     bool inSettleZone = false;
     uint32_t settleStartTime = 0;
     const uint32_t startTime = pros::millis();
@@ -144,6 +145,10 @@ inline bool readBackDistance(std::int32_t& distanceMM, float& distanceInches) {
     distanceInches = distanceMM * MM_TO_INCHES;
     return std::isfinite(distanceInches);
 }
+
+inline void goalScore(int x, int y) {
+    
+} 
 
 inline bool seekPinStack(bool direction, float& detectedHeading, int scanSpeed = 50) {
     const int TIMEOUT = 1000;
@@ -228,28 +233,6 @@ inline void autoAimPinStack(bool direction, float targetX, float targetY, float 
         }
         pros::delay(20);
     }
-    claw.setState(ClawState::CLAMP);
-}
-
-inline void autoAimPinStack2(bool direction) {
-    elint.setState(ElintState::MATCHLOAD);
-    claw.setState(ClawState::GROUND);
-
-    float currentHeading = 0.0f;
-    if (!seekPinStack(direction, currentHeading, 50)) return;
-
-    std::int32_t distanceMM = 0;
-    float currentDistance = 0.0f;
-    if (!readBackDistance(distanceMM, currentDistance) || currentDistance >= 30.0f) {
-        printf("PIN STACK 2 invalid post-seek distance\n");
-        return;
-    }
-
-    const float clampDistance = 160.0f * MM_TO_INCHES;
-    const float reverseDistance = currentDistance > clampDistance ? currentDistance - clampDistance : 0.0f;
-    printf("PIN STACK 2 rawMM=%d distanceIn=%.3f reverseIn=%.3f\n",
-           static_cast<int>(distanceMM), currentDistance, reverseDistance);
-    if (reverseDistance > 0.0f) driveDistance(-reverseDistance, 80);
     claw.setState(ClawState::CLAMP);
 }
 
@@ -751,36 +734,158 @@ inline void autoGroundPinstack () {
     claw.setState(ClawState::CLAMP);
 }
 
+
 inline void autoPickupPinStack() {
-    float TARGET_THRESHOLD = 0.25; // inches
-    int TIMEOUT = 2000; // milliseconds
-    int speed = -30;
+    constexpr int TIMEOUT = 2000;
+    constexpr int SPEED = -30;
+    const uint32_t startTime = pros::millis();
+
     claw.setState(ClawState::GROUND);
-
-    uint32_t settleStartTime;
-    uint32_t startTime = pros::millis();
-
-    int offsetDegrees = vertical_rotation.get_position();
-
-    while(true) {
-        
-
-        if (pros::millis() - startTime > TIMEOUT) {
-            break;
-        }
-
-        if(backDistSensor.get() < 160) {
-            break;
-        }
-
-        leftMotors.move(speed);
-        rightMotors.move(speed);
-
+    while(pros::millis() - startTime <= TIMEOUT) {
+        if(backDistSensor.get() < 160) break;
+        leftMotors.move(SPEED);
+        rightMotors.move(SPEED);
         pros::delay(20);
     }
+
     claw.setState(ClawState::CLAMP);
     leftMotors.move(0);
     rightMotors.move(0);
+}
+
+inline void autoPickupPinStack(float x, float y) {
+    constexpr float ROBOT_RADIUS = 8.0f;
+    constexpr std::int32_t CLAMP_DISTANCE_MM = 130;
+    constexpr int REQUIRED_DETECTIONS = 2;
+    constexpr int APPROACH_TIMEOUT = 3000;
+    constexpr int SETTLE_TIME = 1;
+    constexpr float APPROACH_TOLERANCE = 0.9f;
+    constexpr float HEADING_TOLERANCE = 3.0f;
+
+    lemlib::PID approachLinearPID{8, 0, 20, 0};
+    lemlib::PID approachAngularPID{5, 0, 12, 0};
+    bool approachAligned = false;
+    bool inSettleZone = false;
+    uint32_t settleStartTime = 0;
+    const uint32_t approachStartTime = pros::millis();
+
+    elint.setState(ElintState::MATCHLOAD);
+    claw.setState(ClawState::GROUND);
+    while(pros::millis() - approachStartTime <= APPROACH_TIMEOUT) {
+        const lemlib::Pose currentPose = chassis.getPose();
+        const float deltaX = currentPose.x - x;
+        const float deltaY = currentPose.y - y;
+        const float distanceToStack = std::hypot(deltaX, deltaY);
+
+        float radialX = 0.0f;
+        float radialY = 0.0f;
+        if(distanceToStack > 0.25f) {
+            radialX = deltaX / distanceToStack;
+            radialY = deltaY / distanceToStack;
+        } else {
+            const float headingRadians = currentPose.theta * DEG_TO_RAD;
+            radialX = std::sin(headingRadians);
+            radialY = std::cos(headingRadians);
+        }
+
+        const float approachX = x + ROBOT_RADIUS * radialX;
+        const float approachY = y + ROBOT_RADIUS * radialY;
+        const float approachDistance = std::hypot(approachX - currentPose.x, approachY - currentPose.y);
+        const float targetHeading = std::atan2(radialX, radialY) * (180.0f / M_PI);
+        float headingError = std::fmod(targetHeading - currentPose.theta, 360.0f);
+        if(headingError > 180.0f) headingError -= 360.0f;
+        if(headingError < -180.0f) headingError += 360.0f;
+
+        if(approachDistance <= APPROACH_TOLERANCE && fabs(headingError) <= HEADING_TOLERANCE) {
+            if(!inSettleZone) {
+                settleStartTime = pros::millis();
+                inSettleZone = true;
+            }
+            if(pros::millis() - settleStartTime >= SETTLE_TIME) {
+                approachAligned = true;
+                break;
+            }
+        } else {
+            inSettleZone = false;
+        }
+
+        const float driveError = distanceToStack < ROBOT_RADIUS ? approachDistance : -approachDistance;
+        float driveSpeed = approachLinearPID.update(driveError);
+        float turnSpeed = approachAngularPID.update(headingError);
+
+        if(driveSpeed > 70.0f) driveSpeed = 70.0f;
+        if(driveSpeed < -70.0f) driveSpeed = -70.0f;
+        if(turnSpeed > 55.0f) turnSpeed = 55.0f;
+        if(turnSpeed < -55.0f) turnSpeed = -55.0f;
+
+        if(fabs(headingError) > 45.0f || approachDistance <= APPROACH_TOLERANCE) {
+            driveSpeed = 0.0f;
+        } else {
+            driveSpeed *= 1.0f - fabs(headingError) / 90.0f;
+            if(driveSpeed > 0.0f && driveSpeed < 10.0f) driveSpeed = 10.0f;
+            if(driveSpeed < 0.0f && driveSpeed > -10.0f) driveSpeed = -10.0f;
+        }
+        if(fabs(headingError) > HEADING_TOLERANCE && turnSpeed > 0.0f && turnSpeed < 7.0f) {
+            turnSpeed = 7.0f;
+        }
+        if(fabs(headingError) > HEADING_TOLERANCE && turnSpeed < 0.0f && turnSpeed > -7.0f) {
+            turnSpeed = -7.0f;
+        }
+
+        float leftSpeed = driveSpeed + turnSpeed;
+        float rightSpeed = driveSpeed - turnSpeed;
+        const float largestSpeed = std::max(fabs(leftSpeed), fabs(rightSpeed));
+        if(largestSpeed > 90.0f) {
+            leftSpeed *= 90.0f / largestSpeed;
+            rightSpeed *= 90.0f / largestSpeed;
+        }
+
+        leftMotors.move(leftSpeed);
+        rightMotors.move(rightSpeed);
+        pros::delay(20);
+    }
+
+    approachLinearPID.reset();
+    approachAngularPID.reset();
+    leftMotors.move(0);
+    rightMotors.move(0);
+    if(!approachAligned) {
+        printf("PIN STACK approach failed: position or heading did not settle\n");
+        return;
+    }
+
+    chassis.moveToPoint(x, y, 2000,
+                        {.forwards = false, .maxSpeed = 40, .minSpeed = 10, .earlyExitRange = 0.5});
+
+    int detections = 0;
+    while(true) {
+        std::int32_t distanceMM = 0;
+        float distanceInches = 0.0f;
+        if(readBackDistance(distanceMM, distanceInches) && distanceMM < CLAMP_DISTANCE_MM) {
+            detections++;
+            if(detections >= REQUIRED_DETECTIONS) {
+                chassis.cancelMotion();
+                chassis.waitUntilDone();
+                leftMotors.move(-20);
+                rightMotors.move(-20);
+                claw.setState(ClawState::CLAMP);
+                pros::delay(200);
+                leftMotors.brake();
+                rightMotors.brake();
+                return;
+            }
+        } else {
+            detections = 0;
+        }
+
+        if(!chassis.isInMotion()) break;
+        pros::delay(20);
+    }
+
+    chassis.waitUntilDone();
+    leftMotors.brake();
+    rightMotors.brake();
+    printf("PIN STACK pickup failed: no valid reading below %d mm\n", static_cast<int>(CLAMP_DISTANCE_MM));
 }
 
 
